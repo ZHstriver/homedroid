@@ -25,7 +25,7 @@ const tags = s => (String(s).match(/<\/?[a-z0-9]+>/g) || []).sort().join(',');
 const cells = cell => typeof cell === 'string' ? [cell] : Object.values(cell);
 
 test('every catalogue row has one cell per locale, with the same placeholders and markup', () => {
-  assert.deepEqual([...base.DASH_LOCALES], ['pt-BR', 'ar', 'ru']);
+  assert.deepEqual([...base.DASH_LOCALES], ['pt-BR', 'ar', 'ru', 'zh-CN']);
   assert.ok(base.DASH_ROWS.length > 800, 'the catalogue is populated');
   const seen = new Set();
   for (const row of base.DASH_ROWS) {
@@ -49,7 +49,7 @@ test('the dashboard language follows the saved choice or the browser, and unknow
   assert.equal(pick('ar-EG'), 'ar'); assert.equal(pick('ru-RU'), 'ru');
   assert.equal(pick('en-US'), 'en'); assert.equal(pick('fr'), 'en');
   // No Spanish or Traditional Chinese catalogue yet: they fall back to English instead of a partial page.
-  assert.equal(pick('es-MX'), 'en'); assert.equal(pick('zh-TW'), 'en'); assert.equal(pick('zh-CN'), 'en');
+  assert.equal(pick('es-MX'), 'en'); assert.equal(pick('zh-TW'), 'en'); assert.equal(pick('zh-CN'), 'zh-CN');
   assert.equal(pick('en-US', 'ru'), 'ru');
 });
 
@@ -137,4 +137,17 @@ test('database grids, query results, table names and login notices are never tra
   assert.match(html, /id="dbxResult" style="margin-top:16px" translate="no"/);
   assert.match(html, /<option value="\$\{esc\(t\.name\)\}" translate="no"/);
   assert.match(html, /translate="no">\$\{esc\(notice\)\}<\/p>/);
+});
+
+test('Simplified Chinese follows the browser or saved choice, with dynamic text and preserved markup', () => {
+  const zh = load('zh-CN');
+  assert.equal(zh.documentElement.lang, 'zh-CN');
+  assert.equal(zh.documentElement.dir, 'ltr');
+  assert.equal(zh.t('Save'), '保存');
+  assert.equal(zh.t('Delete %1?', 'a.txt'), '删除 a.txt？');
+  assert.equal(zh.DASH.lookup('Services · 11 of 12 running · <span>some keep crashing</span>', null),
+    '服务 · 11 / 12 运行中 · <span>部分服务反复崩溃</span>');
+  assert.equal(zh.dashLocale('zh-Hans-SG', null), 'zh-CN');
+  assert.equal(zh.dashLocale('en', 'zh-CN'), 'zh-CN');
+  assert.equal(zh.dashLocale('zh-Hant', null), 'en');
 });

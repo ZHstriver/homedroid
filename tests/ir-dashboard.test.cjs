@@ -13,7 +13,7 @@ const names = src => [...src.matchAll(/^(?:async )?(?:function|const) (\w+)/gm)]
 const ctx = vm.createContext({});
 vm.runInContext(html.slice(a, b) + `\nthis.api = {${names(html.slice(a, b))}};`, ctx);
 const H = ctx.api, plain = x => JSON.parse(JSON.stringify(x));
-const COPY = H.irCopy, EN = COPY.en, LOCALES = ['en', 'pt-BR', 'ar', 'ru'];
+const COPY = H.irCopy, EN = COPY.en, LOCALES = ['en', 'pt-BR', 'ar', 'ru', 'zh-CN'];
 const placeholders = text => [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
 const PRONTO = '0000 006D 0002 0000 0010 0008 0010 0020';
 

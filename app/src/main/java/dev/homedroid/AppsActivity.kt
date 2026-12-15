@@ -53,8 +53,6 @@ class AppsActivity : MobileActivity() {
     }
 
     companion object {
-        private const val CLEAR_TEXT =
-            "Its settings, accounts and database are deleted and it starts like a fresh install."
         private const val SHA1_LENGTH = 40
         private const val PICK_PLUGIN_JAR = 76
 
@@ -94,27 +92,27 @@ class AppsActivity : MobileActivity() {
 
         val page = design.page(AppsActivity::class.java, getString(R.string.nav_apps), " ")
         subtitle = page.findViewWithTag("subtitle")
-        design.topAction(Icon.Refresh, "Check for updates") { checkUpdates() }
-        design.topAction(Icon.Logs, "Installation activity") { activitySheet() }
+        design.topAction(Icon.Refresh, getString(R.string.ui_check_for_updates_f26f32)) { checkUpdates() }
+        design.topAction(Icon.Logs, getString(R.string.ui_installation_activity_4d1f9c)) { activitySheet() }
 
-        job = design.banner(Tone.Primary, Icon.Download, "", "", "View activity") { errorSeen = Jobs.error; activitySheet() }
+        job = design.banner(Tone.Primary, Icon.Download, "", "", getString(R.string.ui_view_activity_4bf3f8)) { errorSeen = Jobs.error; activitySheet() }
         job.body.apply { typeface = Typeface.MONOSPACE; textSize = 12f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
         jobProgress = LinearProgress(this, p.alpha(p.onPrimaryContainer, 0.2f), p.onPrimaryContainer)
         job.view.addView(jobProgress, 1, design.lp(top = Space.MD, bottom = Space.XS))
         job.view.visibility = View.GONE
         page.addView(job.view)
 
-        updateAllBanner = design.banner(Tone.Primary, Icon.Download, "", "", "Update all") { confirmUpdateAll() }
+        updateAllBanner = design.banner(Tone.Primary, Icon.Download, "", "", getString(R.string.ui_update_all_95e502)) { confirmUpdateAll() }
         updateAllBanner.view.visibility = View.GONE
         page.addView(updateAllBanner.view)
 
         val modules = design.group(page)
-        modules.item(design.listRow(Icon.Tune, "Modules & connections", "SSH, web hosting, tunnels, camera and AI") {
+        modules.item(design.listRow(Icon.Tune, getString(R.string.ui_modules_connections_06a675), getString(R.string.ui_ssh_web_hosting_tunnels_camera_98493b)) {
             DashboardActivity.open(this, "modules")
         }.view)
 
-        page.addView(design.header("Library"))
-        val seg = design.segmented(listOf("All", "Installed", "Available"), 0) { filter = it; refresh() }
+        page.addView(design.header(getString(R.string.ui_library_dc20b3)))
+        val seg = design.segmented(listOf(getString(R.string.ui_all_a52ace), getString(R.string.ui_installed_f8b32f), getString(R.string.ui_available_e67444)), 0) { filter = it; refresh() }
         page.addView(seg.view, design.lp(bottom = Space.MD))
         val search = SearchView(this).apply {
             isIconifiedByDefault = false
@@ -131,8 +129,8 @@ class AppsActivity : MobileActivity() {
         page.addView(search)
         noMatches = design.text(getString(R.string.apps_no_matches), TypeStyle.BodyMedium).apply { visibility = View.GONE }
         page.addView(noMatches)
-        emptyInstalled = design.state(Icon.Apps, "No apps installed yet", "Pick one from the library to get started. Installs run in the background.",
-            "Show all apps") { seg.select(0, notify = true) }
+        emptyInstalled = design.state(Icon.Apps, getString(R.string.ui_no_apps_installed_yet_4ce724), getString(R.string.ui_pick_one_from_the_library_785055),
+            getString(R.string.ui_show_all_apps_28b366)) { seg.select(0, notify = true) }
         page.addView(emptyInstalled)
         apps.catalog.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }).forEachIndexed { i, app -> page.addView(card(app, i)) }
         if (savedInstanceState == null) design.enter(page)
@@ -169,7 +167,7 @@ class AppsActivity : MobileActivity() {
         }, design.lp(design.dp(40), design.dp(40), end = Space.SM))
         val words = design.column()
         words.addView(design.text(app.name, TypeStyle.TitleMedium).apply { if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
-        words.addView(design.text("Port ${app.port} · ${app.size}", TypeStyle.BodySmall, p.onSurfaceVariant), design.lp(top = 2))
+        words.addView(design.text(getString(R.string.ui_port_s_s_a49748, app.port, app.size), TypeStyle.BodySmall, p.onSurfaceVariant), design.lp(top = 2))
         head.addView(words, design.lp(0, -2, 1f))
         val pill = design.pill()
         head.addView(pill.view, design.lp(-2, -2, start = Space.SM))
@@ -209,7 +207,7 @@ class AppsActivity : MobileActivity() {
             val r = design.row().apply { minimumHeight = design.dp(48) }
             r.addView(design.icon(Icon.Folder, p.onSurfaceVariant, 18), design.lp(design.dp(18), design.dp(18), end = Space.SM))
             storage = design.text("", TypeStyle.BodySmall, p.onSurfaceVariant).also { r.addView(it, design.lp(0, -2, 1f)) }
-            r.addView(design.button("Change", ButtonKind.Text) { chooseStorage(app) }.apply { contentDescription = "Change where ${app.name} keeps its ${storageLabel(app)?.lowercase()}" })
+            r.addView(design.button(getString(R.string.ui_change_c0bf75), ButtonKind.Text) { chooseStorage(app) }.apply { contentDescription = getString(R.string.ui_change_where_s_keeps_its_7433b1, app.name, storageLabel(app)?.lowercase()) })
             storageRow = r
             box.addView(r, design.lp(top = Space.XS))
         }
@@ -227,21 +225,21 @@ class AppsActivity : MobileActivity() {
         box.addView(setupRow, design.lp(top = Space.SM))
 
         val actions = design.row()
-        val install = design.button("Install", ButtonKind.Filled, compact = true) {
+        val install = design.button(getString(R.string.ui_install_569ca4), ButtonKind.Filled, compact = true) {
             design.haptic(box, Haptic.Confirm)
             ServerService.install(this, app)
-            design.snackbar("Installing ${app.name}. You can leave this screen.")
+            design.snackbar(getString(R.string.ui_installing_s_you_can_leave_7db4d2, app.name))
         }
-        val open = design.button("Open", ButtonKind.Filled, compact = true) {
+        val open = design.button(getString(R.string.ui_open_ed077f), ButtonKind.Filled, compact = true) {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("http://127.0.0.1:${app.port}"))) }
-                .onFailure { design.snackbar("Install a browser to open ${app.name}") }
+                .onFailure { design.snackbar(getString(R.string.ui_install_a_browser_to_open_414343, app.name)) }
         }
         val setupLogin = design.button(getString(R.string.apps_setup_login), ButtonKind.Filled, compact = true) {
             setupLoginSheet(app)
         }
-        val turnOn = design.button("Turn on", ButtonKind.Filled, compact = true) { setDisabled(app, false) }
-        val update = design.button("Update", ButtonKind.Tonal, compact = true) { confirmUpdate(app) }
-        val manage = design.button("Manage", ButtonKind.Outlined, compact = true) { manageSheet(app) }
+        val turnOn = design.button(getString(R.string.ui_turn_on_5a1f09), ButtonKind.Filled, compact = true) { setDisabled(app, false) }
+        val update = design.button(getString(R.string.ui_update_c1c100), ButtonKind.Tonal, compact = true) { confirmUpdate(app) }
+        val manage = design.button(getString(R.string.ui_manage_5a2344), ButtonKind.Outlined, compact = true) { manageSheet(app) }
         for (b in listOf(install, open, setupLogin, turnOn, update, manage)) {
             actions.addView(b, design.lp(0, -2, 1f, start = Space.XXS, end = Space.XXS))
         }
@@ -277,13 +275,13 @@ class AppsActivity : MobileActivity() {
             if (installed && upd?.eligible == true) eligible += app
             when {
                 mine -> c.pill.set(Jobs.title.orEmpty().substringBefore(' '), Tone.Primary)
-                !installed -> c.pill.set("Available", Tone.Neutral)
-                off -> c.pill.set("Off", Tone.Neutral)
-                d == null -> c.pill.set("Installed", Tone.Neutral)
-                d.state == Supervisor.State.RUNNING -> c.pill.set("Running", Tone.Success)
-                d.state == Supervisor.State.STARTING -> c.pill.set("Starting", Tone.Primary)
-                d.state == Supervisor.State.STOPPED -> c.pill.set("Stopped", Tone.Neutral)
-                else -> c.pill.set("Needs attention", Tone.Error)
+                !installed -> c.pill.set(getString(R.string.ui_available_e67444), Tone.Neutral)
+                off -> c.pill.set(getString(R.string.ui_off_ca7981), Tone.Neutral)
+                d == null -> c.pill.set(getString(R.string.ui_installed_f8b32f), Tone.Neutral)
+                d.state == Supervisor.State.RUNNING -> c.pill.set(getString(R.string.ui_running_f4ccae), Tone.Success)
+                d.state == Supervisor.State.STARTING -> c.pill.set(getString(R.string.ui_starting_aeed4d), Tone.Primary)
+                d.state == Supervisor.State.STOPPED -> c.pill.set(getString(R.string.ui_stopped_1a4f63), Tone.Neutral)
+                else -> c.pill.set(getString(R.string.ui_needs_attention_c1ebc7), Tone.Error)
             }
             c.progress.setVisibleIfChanged(mine)
             // A crash loop is useless without its reason; some apps print something worth showing (a first password).
@@ -291,7 +289,7 @@ class AppsActivity : MobileActivity() {
             val suppressEulaNotice = app.id == "minecraft" && installed && MinecraftCore.isEulaAccepted(alpine.root, storageDir)
             val problem = if (installed && !off && d?.state == Supervisor.State.BACKOFF) lastError(d) else ""
             val updateWarn = if (installed && upd?.status == AppUpdatesCore.STATUS_ERROR) {
-                "Couldn't check for updates: ${upd.error ?: "check failed"}"
+                getString(R.string.ui_couldn_t_check_for_updates_38481d, upd.error ?: "check failed")
             } else ""
             val note = if (installed && d != null && !suppressEulaNotice) notice(app, d) else ""
             val message = listOf(problem, updateWarn, note).filter { it.isNotEmpty() }.joinToString("\n")
@@ -326,14 +324,14 @@ class AppsActivity : MobileActivity() {
             c.installed = installed
         }
         applyFilter()
-        val checkingSuffix = if (AppUpdates.checking) " · Checking for updates…" else ""
-        subtitle?.setTextIfChanged("$installedCount installed · ${cards.size} in the library$checkingSuffix")
+        val checkingSuffix = if (AppUpdates.checking) getString(R.string.apps_checking_suffix) else ""
+        subtitle?.setTextIfChanged(getString(R.string.ui_s_installed_s_in_the_beebae, installedCount, cards.size, checkingSuffix))
 
         if (!busy && eligible.isNotEmpty()) {
             updateAllBanner.set(
                 Tone.Primary,
                 Icon.Download,
-                "${eligible.size} app update${if (eligible.size == 1) "" else "s"} available",
+                resources.getQuantityString(R.plurals.apps_updates_available, eligible.size, eligible.size),
                 eligible.joinToString { it.name },
             )
             updateAllBanner.view.setVisibleIfChanged(true)
@@ -350,13 +348,13 @@ class AppsActivity : MobileActivity() {
                 // A download or package install that reports how far it is shows a determinate bar and
                 // "Downloading AdGuard Home · 12.4 MB / 31.0 MB"; anything else keeps the indeterminate bar and the last log line.
                 val progress = Jobs.progress
-                job.set(Tone.Primary, Icon.Download, "$title…", progress?.let(::progressText) ?: last ?: "Starting…")
+                job.set(Tone.Primary, Icon.Download, "$title…", progress?.let(::progressText) ?: last ?: getString(R.string.ui_starting_bbe5fc))
                 jobProgress.fraction = progress?.fraction
                 jobProgress.setVisibleIfChanged(true)
                 job.view.setVisibleIfChanged(true)
             }
             !busy && error != null && error != errorSeen && title != null -> {
-                job.set(Tone.Error, Icon.Alert, "$title didn't finish", error)
+                job.set(Tone.Error, Icon.Alert, getString(R.string.ui_s_didn_t_finish_5bb30c, title), error)
                 jobProgress.setVisibleIfChanged(false)
                 job.view.setVisibleIfChanged(true)
             }
@@ -386,7 +384,7 @@ class AppsActivity : MobileActivity() {
     private fun setDisabled(app: AppDef, off: Boolean) {
         cfg.setDisabled(app.id, off)
         if (ServerService.running) ServerService.reconcile(this)
-        design.snackbar(if (off) "${app.name} is off. It stays installed." else "Turning ${app.name} on…")
+        design.snackbar(if (off) getString(R.string.ui_s_is_off_it_stays_4939d3, app.name) else getString(R.string.ui_turning_s_on_9b18cf, app.name))
         refresh()
     }
 
@@ -396,27 +394,27 @@ class AppsActivity : MobileActivity() {
             c.updateVisualKey = status
             when (status) {
                 AppUpdatesCore.STATUS_OUTDATED -> {
-                    c.update.setTextIfChanged("Update")
+                    c.update.setTextIfChanged(getString(R.string.ui_update_c1c100))
                     c.update.icon = Icon.Refresh
                     c.update.paint(p.primaryContainer, p.onPrimaryContainer)
                 }
                 AppUpdatesCore.STATUS_CURRENT -> {
-                    c.update.setTextIfChanged("Up to date")
+                    c.update.setTextIfChanged(getString(R.string.ui_up_to_date_ce29b7))
                     c.update.icon = Icon.Check
                     c.update.paint(ButtonKind.Outlined)
                 }
                 AppUpdatesCore.STATUS_CHECKING -> {
-                    c.update.setTextIfChanged("Checking…")
+                    c.update.setTextIfChanged(getString(R.string.ui_checking_ec963f))
                     c.update.icon = null
                     c.update.paint(ButtonKind.Outlined)
                 }
                 AppUpdatesCore.STATUS_ERROR -> {
-                    c.update.setTextIfChanged("Update")
+                    c.update.setTextIfChanged(getString(R.string.ui_update_c1c100))
                     c.update.icon = Icon.Warning
                     c.update.paint(p.warningContainer, p.onWarningContainer)
                 }
                 else -> {
-                    c.update.setTextIfChanged("Update")
+                    c.update.setTextIfChanged(getString(R.string.ui_update_c1c100))
                     c.update.icon = null
                     c.update.paint(ButtonKind.Tonal)
                 }
@@ -426,11 +424,11 @@ class AppsActivity : MobileActivity() {
         if (c.update.isEnabled != enabled) c.update.isEnabled = enabled
         val tip = when (status) {
             AppUpdatesCore.STATUS_OUTDATED -> listOfNotNull(upd?.installedVersion, upd?.availableVersion)
-                .joinToString(" → ").ifEmpty { "Update available" }
-            AppUpdatesCore.STATUS_CURRENT -> upd?.installedVersion?.let { "Up to date ($it)" } ?: "Up to date"
-            AppUpdatesCore.STATUS_CHECKING -> "Checking for updates"
-            AppUpdatesCore.STATUS_ERROR -> "Couldn't check for updates: ${upd?.error ?: "check failed"}. Tap to update anyway."
-            else -> "Update ${app.name}"
+                .joinToString(" → ").ifEmpty { getString(R.string.ui_update_available_ff8b55) }
+            AppUpdatesCore.STATUS_CURRENT -> upd?.installedVersion?.let { getString(R.string.ui_up_to_date_s_93c382, it) } ?: getString(R.string.ui_up_to_date_ce29b7)
+            AppUpdatesCore.STATUS_CHECKING -> getString(R.string.ui_checking_for_updates_53b276)
+            AppUpdatesCore.STATUS_ERROR -> getString(R.string.ui_couldn_t_check_for_updates_6f7d8d, upd?.error ?: "check failed")
+            else -> getString(R.string.ui_update_s_3dd175, app.name)
         }
         if (c.update.tooltipText != tip) c.update.tooltipText = tip
         if (c.update.contentDescription != tip) c.update.contentDescription = tip
@@ -438,11 +436,11 @@ class AppsActivity : MobileActivity() {
 
     private fun checkUpdates() {
         if (Jobs.running) {
-            design.snackbar("Wait for the current job to finish")
+            design.snackbar(getString(R.string.ui_wait_for_the_current_job_1d5706))
             return
         }
         val started = AppUpdates.maybeCheckAsync(this, force = true)
-        design.snackbar(if (started) "Checking for updates…" else "Install an app first")
+        design.snackbar(if (started) getString(R.string.ui_checking_for_updates_497a19) else getString(R.string.ui_install_an_app_first_496c0a))
         refresh()
     }
 
@@ -476,22 +474,39 @@ class AppsActivity : MobileActivity() {
         if (eligible.isEmpty()) return
         if (confirmAlpineMove(eligible) {
             ServerService.updateAll(this, eligible.map { it.id })
-            design.snackbar("Updating ${eligible.size} app${if (eligible.size == 1) "" else "s"}…")
+            design.snackbar(resources.getQuantityString(R.plurals.apps_updates_running, eligible.size, eligible.size))
             refresh()
         }) return
         design.confirm(
-            "Update ${eligible.size} app${if (eligible.size == 1) "" else "s"}?",
-            "Updates one by one: ${eligible.joinToString { it.name }}. Settings and data are kept; apps restart when done.",
-            "Update all",
+            resources.getQuantityString(R.plurals.apps_updates_confirm, eligible.size, eligible.size),
+            getString(R.string.ui_updates_one_by_one_s_ef6555, eligible.joinToString { it.name }),
+            getString(R.string.ui_update_all_95e502),
         ) {
             ServerService.updateAll(this, eligible.map { it.id })
-            design.snackbar("Updating ${eligible.size} app${if (eligible.size == 1) "" else "s"}…")
+            design.snackbar(resources.getQuantityString(R.plurals.apps_updates_running, eligible.size, eligible.size))
             refresh()
         }
     }
 
     private fun appDescription(app: AppDef): String =
-        if (app.id == "audiobookshelf") getString(R.string.module_audiobookshelf_description) else app.description
+        when (app.id) {
+            "audiobookshelf" -> getString(R.string.module_audiobookshelf_description)
+            "jellyfin" -> getString(R.string.catalog_jellyfin_description)
+            "qbittorrent" -> getString(R.string.catalog_qbittorrent_description)
+            "aria2" -> getString(R.string.catalog_aria2_description)
+            "prowlarr" -> getString(R.string.catalog_prowlarr_description)
+            "radarr" -> getString(R.string.catalog_radarr_description)
+            "sonarr" -> getString(R.string.catalog_sonarr_description)
+            "seerr" -> getString(R.string.catalog_seerr_description)
+            "homeassistant" -> getString(R.string.catalog_homeassistant_description)
+            "immich" -> getString(R.string.catalog_immich_description)
+            "adguard" -> getString(R.string.catalog_adguard_description)
+            "stalwart" -> getString(R.string.catalog_stalwart_description)
+            "syncthing" -> getString(R.string.catalog_syncthing_description)
+            "vaultwarden" -> getString(R.string.catalog_vaultwarden_description)
+            "filex" -> getString(R.string.catalog_filex_description)
+            else -> app.description
+        }
 
     private fun storageLabel(app: AppDef): String? =
         if (app.id == "audiobookshelf") getString(R.string.module_audiobookshelf_library) else app.storageLabel
@@ -569,7 +584,7 @@ class AppsActivity : MobileActivity() {
                     cancelBtn.isEnabled = true
                     submitBtn.setTextIfChanged(getString(R.string.apps_setup_login_submit))
                     if (res.status == 200) {
-                        val ready = res.body.optBoolean("ready", false)
+                        val ready = res.body.optBoolean(getString(R.string.ui_ready_b24d6d), false)
                         val msg = getString(
                             if (ready) R.string.apps_setup_login_ready else R.string.apps_setup_login_restarting,
                             app.name,
@@ -604,18 +619,18 @@ class AppsActivity : MobileActivity() {
     private fun confirmUpdate(app: AppDef) {
         if (confirmAlpineMove(listOf(app)) {
             ServerService.update(this, app)
-            design.snackbar("Updating ${app.name}…")
+            design.snackbar(getString(R.string.ui_updating_s_e1dcae, app.name))
         }) return
-        design.confirm("Update ${app.name}?", "Downloads the newest version. Its settings and data are kept; it restarts when the update is done.",
-            "Update") {
+        design.confirm(getString(R.string.ui_update_s_51cbfb, app.name), getString(R.string.ui_downloads_the_newest_version_its_af6b33),
+            getString(R.string.ui_update_c1c100)) {
             ServerService.update(this, app)
-            design.snackbar("Updating ${app.name}…")
+            design.snackbar(getString(R.string.ui_updating_s_e1dcae, app.name))
         }
     }
 
     /** Less frequent and destructive actions for an installed app. */
     private fun manageSheet(app: AppDef) {
-        val s = design.sheet(app.name, "Port ${app.port} · ${app.size}")
+        val s = design.sheet(app.name, getString(R.string.ui_port_s_s_a49748, app.port, app.size))
         app.connection?.let { connection ->
             connection.password(alpine.root, apps.dataDir(app))?.let { password ->
                 s.body.addView(design.text(getString(R.string.apps_connection_details, app.port, connection.username, password), TypeStyle.BodyMedium).apply {
@@ -643,7 +658,7 @@ class AppsActivity : MobileActivity() {
         }
         val busy = Jobs.running
         val g = design.group(s.body)
-        val run = design.switchRow(Icon.Power, "Run this app", "When it's off, it stays installed but doesn't start", !cfg.isDisabled(app.id)) { on ->
+        val run = design.switchRow(Icon.Power, getString(R.string.ui_run_this_app_5a2947), getString(R.string.ui_when_it_s_off_it_cd8c72), !cfg.isDisabled(app.id)) { on ->
             setDisabled(app, !on)
         }
         g.item(run.view)
@@ -721,34 +736,34 @@ class AppsActivity : MobileActivity() {
             val upd = AppUpdates.statusFor(this, apps, alpine, app)
             val (updTitle, updSub, updEnabled) = when (upd?.status) {
                 AppUpdatesCore.STATUS_OUTDATED -> Triple(
-                    "Update",
+                    getString(R.string.ui_update_c1c100),
                     listOfNotNull(upd.installedVersion, upd.availableVersion).joinToString(" → ")
-                        .ifEmpty { "Newer version available; data is kept" },
+                        .ifEmpty { getString(R.string.ui_newer_version_available_data_is_3dc257) },
                     !busy,
                 )
                 AppUpdatesCore.STATUS_CURRENT -> Triple(
-                    "Up to date",
-                    upd.installedVersion?.let { "Version $it is installed" } ?: "Already on the newest version",
+                    getString(R.string.ui_up_to_date_ce29b7),
+                    upd.installedVersion?.let { getString(R.string.ui_version_s_is_installed_7a5c24, it) } ?: getString(R.string.ui_already_on_the_newest_version_58b3d7),
                     false,
                 )
-                AppUpdatesCore.STATUS_CHECKING -> Triple("Checking for updates…", "Checking whether a newer version is available", false)
+                AppUpdatesCore.STATUS_CHECKING -> Triple(getString(R.string.ui_checking_for_updates_497a19), getString(R.string.ui_checking_whether_a_newer_version_6b7b74), false)
                 AppUpdatesCore.STATUS_ERROR -> Triple(
-                    "Update",
-                    "Check failed (${upd.error ?: "error"}); tap to update anyway",
+                    getString(R.string.ui_update_c1c100),
+                    getString(R.string.ui_check_failed_s_tap_to_91b23d, upd.error ?: "error"),
                     !busy,
                 )
-                else -> Triple("Update", "Get the newest version; data is kept", !busy)
+                else -> Triple(getString(R.string.ui_update_c1c100), getString(R.string.ui_get_the_newest_version_data_601cf1), !busy)
             }
             g.item(design.listRow(Icon.Refresh, updTitle, updSub) { s.close(); confirmUpdate(app) }.also { it.setEnabled(updEnabled) }.view)
         }
-        if (app.storagePath != null) g.item(design.listRow(Icon.Folder, "${storageLabel(app)} location", cfg.storageDir(app) ?: "Inside the app") {
+        if (app.storagePath != null) g.item(design.listRow(Icon.Folder, getString(R.string.ui_s_location_a46d09, storageLabel(app)), cfg.storageDir(app) ?: getString(R.string.ui_inside_the_app_e65b9a)) {
             s.close(); chooseStorage(app)
         }.view)
         advanced?.let { s.body.addView(it, design.lp()) }
         val danger = design.group(s.body)
         (danger.layoutParams as? LinearLayout.LayoutParams)?.topMargin = design.dp(Space.MD)
-        danger.item(design.listRow(Icon.Trash, "Clear data", "Start over like a fresh install", Trailing.None) { s.close(); confirmClear(app) }.also { it.setEnabled(!busy) }.view)
-        danger.item(design.listRow(Icon.Close, "Remove", "Uninstall ${app.name}", Trailing.None) { s.close(); confirmRemove(app) }.also {
+        danger.item(design.listRow(Icon.Trash, getString(R.string.ui_clear_data_a45086), getString(R.string.ui_start_over_like_a_fresh_49e9db), Trailing.None) { s.close(); confirmClear(app) }.also { it.setEnabled(!busy) }.view)
+        danger.item(design.listRow(Icon.Close, getString(R.string.ui_remove_c3812f), getString(R.string.ui_uninstall_s_593225, app.name), Trailing.None) { s.close(); confirmRemove(app) }.also {
             it.title.setTextColor(p.error); it.setEnabled(!busy)
         }.view)
         s.done()
@@ -942,8 +957,8 @@ class AppsActivity : MobileActivity() {
     } else threshold.toString()
 
     private fun cpuLabel(tier: String) = when (tier) {
-        "high" -> getString(R.string.minecraft_perf_cpu_high)
-        "medium" -> getString(R.string.minecraft_perf_cpu_medium)
+        getString(R.string.ui_high_6ef7c9) -> getString(R.string.minecraft_perf_cpu_high)
+        getString(R.string.ui_medium_c08245) -> getString(R.string.minecraft_perf_cpu_medium)
         else -> getString(R.string.minecraft_perf_cpu_low)
     }
 
@@ -979,8 +994,8 @@ class AppsActivity : MobileActivity() {
             ramBar.fraction = load.estimatedMb / (MinecraftCore.MEMORY_MAX_MB + 512).toFloat()
             cpu.setTextIfChanged(getString(R.string.minecraft_perf_load_cpu, cpuLabel(load.cpuTier)))
             cpuBar.fraction = when (load.cpuTier) {
-                "high" -> 0.9f
-                "medium" -> 0.55f
+                getString(R.string.ui_high_6ef7c9) -> 0.9f
+                getString(R.string.ui_medium_c08245) -> 0.55f
                 else -> 0.25f
             }
             for ((id, tip) in tips) {
@@ -1410,15 +1425,15 @@ class AppsActivity : MobileActivity() {
     }
 
     private fun activitySheet() {
-        val s = design.sheet("Installation activity", Jobs.title?.let { if (Jobs.running) "$it…" else it })
-        val output = Jobs.log.tail(80).joinToString("\n").ifEmpty { "No installation activity yet." }
+        val s = design.sheet(getString(R.string.ui_installation_activity_4d1f9c), Jobs.title?.let { if (Jobs.running) "$it…" else it })
+        val output = Jobs.log.tail(80).joinToString("\n").ifEmpty { getString(R.string.ui_no_installation_activity_yet_3ab083) }
         s.body.addView(design.text(output, TypeStyle.BodySmall, p.onSurfaceVariant).apply {
             typeface = Typeface.MONOSPACE; textSize = 11.5f; setTextIsSelectable(true)
             background = design.shape(p.surfaceHighest, Shape.MD)
             setPadding(design.dp(Space.MD), design.dp(Space.MD), design.dp(Space.MD), design.dp(Space.MD))
         }, design.lp(top = Space.SM))
         val r = design.row()
-        r.addView(design.button("Copy", ButtonKind.Tonal, Icon.Copy) { design.copy("Installation activity", output, host = s.frame) })
+        r.addView(design.button(getString(R.string.ui_copy_e21f93), ButtonKind.Tonal, Icon.Copy) { design.copy(getString(R.string.ui_installation_activity_4d1f9c), output, host = s.frame) })
         s.body.addView(r, design.lp(top = Space.MD))
         s.done(); s.show()
     }
@@ -1426,10 +1441,10 @@ class AppsActivity : MobileActivity() {
     private fun chooseStorage(app: AppDef) {
         val volumes = Storage.volumes(this)
         val current = cfg.storageDir(app)
-        val options = listOf<Pair<String, String?>>("Inside the app" to "Default · no permission needed") +
-            volumes.map { it.label to "${formatSize(it.free)} free" + if (it.appDirOnly) " · deleted if Homedroid is uninstalled" else "" }
+        val options = listOf<Pair<String, String?>>(getString(R.string.ui_inside_the_app_e65b9a) to getString(R.string.ui_default_no_permission_needed_b6a738)) +
+            volumes.map { it.label to getString(R.string.ui_s_free_97e1da, formatSize(it.free)) + if (it.appDirOnly) " · deleted if Homedroid is uninstalled" else "" }
         val selected = if (current == null) 0 else volumes.indexOfFirst { Storage.folderOn(it, app).path == current }.let { if (it < 0) -1 else it + 1 }
-        design.choose("${storageLabel(app)} location", options, selected, "Where ${app.name} keeps its ${storageLabel(app)?.lowercase()}. Existing files are not moved.") { i ->
+        design.choose(getString(R.string.ui_s_location_a46d09, storageLabel(app)), options, selected, getString(R.string.ui_where_s_keeps_its_s_65b65b, app.name, storageLabel(app)?.lowercase())) { i ->
             if (i == 0) { setStorage(app, null); return@choose }
             val volume = volumes[i - 1]
             val dir = Storage.folderOn(volume, app)
@@ -1437,7 +1452,7 @@ class AppsActivity : MobileActivity() {
                 setStorage(app, dir)
             } else {
                 pending = app to dir
-                design.snackbar("Allow file access so ${app.name} can use $dir", long = true)
+                design.snackbar(getString(R.string.ui_allow_file_access_so_s_c550d3, app.name, dir), long = true)
                 Storage.requestAccess(this)
             }
         }
@@ -1452,38 +1467,38 @@ class AppsActivity : MobileActivity() {
 
     private fun setStorage(app: AppDef, dir: File?) {
         if (dir != null && !dir.isDirectory && !dir.mkdirs()) {
-            design.snackbar("Couldn't create $dir", long = true)
+            design.snackbar(getString(R.string.ui_couldn_t_create_s_101a15, dir), long = true)
             return
         }
         cfg.setStorageDir(app, dir?.path)
         if (ServerService.running) ServerService.reconcile(this)
         val sharing = apps.catalog.filter { it.storageKey == app.storageKey && it != app }.joinToString { it.name }
-        design.snackbar("${app.name}${if (sharing.isEmpty()) "" else " and $sharing"} now use ${dir ?: "app storage"}. Existing files were not moved.", long = true)
+        design.snackbar(getString(R.string.apps_storage_changed, listOf(app.name, sharing).filter { it.isNotEmpty() }.joinToString(", "), dir ?: getString(R.string.apps_storage_app)), long = true)
     }
 
     private fun confirmRemove(app: AppDef) {
-        val checks = listOf("Also delete its settings and database") + listOfNotNull(libraryOption(app))
-        design.confirm("Remove ${app.name}?", "Keep its settings to pick up where you left off if you install it again.", "Remove",
+        val checks = listOf(getString(R.string.ui_also_delete_its_settings_and_13abe1)) + listOfNotNull(libraryOption(app))
+        design.confirm(getString(R.string.ui_remove_s_e4dd7c, app.name), getString(R.string.ui_keep_its_settings_to_pick_1b1597), getString(R.string.ui_remove_c3812f),
             destructive = true, checks = checks) { checked ->
             val library = checked.getOrElse(1) { false }
             val go = {
                 ServerService.uninstall(this, app, deleteData = checked[0] || library, deleteLibrary = library)
-                design.snackbar("Removing ${app.name}…")
+                design.snackbar(getString(R.string.ui_removing_s_a85fa8, app.name))
             }
-            if (library) confirmLibraryDelete(app, "Remove and delete", go) else go()
+            if (library) confirmLibraryDelete(app, getString(R.string.ui_remove_and_delete_a2c50a), go) else go()
         }
     }
 
     /** Resets an app to a fresh install, like Android's "Clear storage". */
     private fun confirmClear(app: AppDef) {
-        design.confirm("Clear ${app.name}'s data?", CLEAR_TEXT, "Clear data", destructive = true,
+        design.confirm(getString(R.string.ui_clear_s_s_data_6edb31, app.name), getString(R.string.ui_its_settings_accounts_and_database_1d75f3), getString(R.string.ui_clear_data_a45086), destructive = true,
             checks = listOfNotNull(libraryOption(app))) { checked ->
             val library = checked.getOrElse(0) { false }
             val go = {
                 ServerService.clearData(this, app, library)
-                design.snackbar("Clearing ${app.name}'s data…")
+                design.snackbar(getString(R.string.ui_clearing_s_s_data_23da24, app.name))
             }
-            if (library) confirmLibraryDelete(app, "Clear and delete", go) else go()
+            if (library) confirmLibraryDelete(app, getString(R.string.ui_clear_and_delete_b5f6aa), go) else go()
         }
     }
 
@@ -1492,13 +1507,13 @@ class AppsActivity : MobileActivity() {
      * shared by other apps, so the user types [LibraryDeleteCore.PHRASE] to go ahead.
      */
     private fun confirmLibraryDelete(app: AppDef, confirmLabel: String, go: () -> Unit) {
-        val label = storageLabel(app) ?: "Library"
-        val s = design.sheet("Delete the ${label.lowercase()}?")
-        s.body.addView(design.text(LibraryDeleteCore.warning(label, cfg.storageDir(app), apps.sharing(app).map { it.name }),
+        val label = storageLabel(app) ?: getString(R.string.ui_library_dc20b3)
+        val s = design.sheet(getString(R.string.ui_delete_the_s_8f25be, label.lowercase()))
+        s.body.addView(design.text(if (resources.configuration.locales[0].language == "zh") getString(R.string.apps_library_delete_warning, cfg.storageDir(app) ?: label) else LibraryDeleteCore.warning(label, cfg.storageDir(app), apps.sharing(app).map { it.name }),
             TypeStyle.BodyLarge, p.onSurfaceVariant), design.lp(top = Space.XS))
-        val field = design.field(s.body, "Type \"${LibraryDeleteCore.PHRASE}\" to confirm", "", hint = LibraryDeleteCore.PHRASE)
+        val field = design.field(s.body, getString(R.string.ui_type_s_to_confirm_ebddaa, LibraryDeleteCore.PHRASE), "", hint = LibraryDeleteCore.PHRASE)
         s.actions(confirmLabel, ButtonKind.Danger) {
-            if (!LibraryDeleteCore.confirmed(field.value)) { field.error("Type \"${LibraryDeleteCore.PHRASE}\", or cancel to keep the files"); false }
+            if (!LibraryDeleteCore.confirmed(field.value)) { field.error(getString(R.string.ui_type_s_or_cancel_to_d021b4, LibraryDeleteCore.PHRASE)); false }
             else { go(); true }
         }
         s.show()
@@ -1508,7 +1523,7 @@ class AppsActivity : MobileActivity() {
     private fun libraryOption(app: AppDef): String? {
         val label = storageLabel(app)?.lowercase() ?: return null
         val sharing = apps.sharing(app).joinToString { it.name }
-        return "Also delete everything in the $label" + if (sharing.isEmpty()) "" else " (also used by $sharing)"
+        return getString(R.string.ui_also_delete_everything_in_the_34424a, label) + if (sharing.isEmpty()) "" else getString(R.string.ui_also_used_by_s_c0a0c4, sharing)
     }
 
     private fun Supervisor.State.severity() = when (this) {

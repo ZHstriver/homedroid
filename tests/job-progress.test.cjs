@@ -86,7 +86,7 @@ test('every dashboard language has every progress string; es and zh-TW are picke
   const ctx = vm.createContext({esc: s => s, navigator: {language: 'en'}});
   vm.runInContext(section, ctx);
   const copy = vm.runInContext('jobProgressCopy', ctx), keys = Object.keys(copy.en).sort();
-  assert.deepEqual(Object.keys(copy).sort(), ['ar', 'en', 'es', 'pt-BR', 'ru', 'zh-TW']);
+  assert.deepEqual(Object.keys(copy).sort(), ['ar', 'en', 'es', 'pt-BR', 'ru', 'zh-CN', 'zh-TW']);
   for (const [lang, c] of Object.entries(copy)) {
     assert.deepEqual(Object.keys(c).sort(), keys, lang);
     for (const k of keys) assert.equal((c[k].match(/%\d/g) || []).join(), (copy.en[k].match(/%\d/g) || []).join(), `${lang}.${k} placeholders`);
@@ -95,7 +95,7 @@ test('every dashboard language has every progress string; es and zh-TW are picke
   assert.equal(pick('es-MX'), 'es');
   assert.equal(pick('zh-TW'), 'zh-TW');
   assert.equal(pick('zh-Hant-HK'), 'zh-TW');
-  assert.equal(pick('zh-CN'), 'en');
+  assert.equal(pick('zh-CN'), 'zh-CN');
   assert.equal(pick('pt-PT'), 'pt-BR');
   assert.equal(pick('ru'), 'ru');
   assert.equal(pick('fr'), 'en');
@@ -149,4 +149,8 @@ test('mock jobProgress is non-null only on percentage lines', () => {
   assert.equal(p.subject, 'Caddy');
   assert.equal(p.done, Math.floor(F.MOCK_DOWNLOAD_BYTES * 0.47));
   assert.equal(F.jobProgress('Updating Caddy', ' 100% ━━').done, F.MOCK_DOWNLOAD_BYTES);
+});
+
+test('Simplified Chinese progress renders without changing downloaded byte counts', () => {
+  assert.match(render('zh-CN', running({phase: 'download', subject: 'Caddy', unit: 'bytes', done: MB, total: 2 * MB})), /正在下载 Caddy/);
 });

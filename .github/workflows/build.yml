@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # A newer push to the same PR supersedes the running build; main keeps every run.
 concurrency:
   group: build-${{ github.ref }}
@@ -89,9 +92,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build APKs
-        run: ./gradlew assembleRelease
+        env:
+          HOMEDROID_KEYSTORE_B64: ${{ secrets.HOMEDROID_KEYSTORE_B64 }}
+          HOMEDROID_KEYSTORE_PASSWORD: ${{ secrets.HOMEDROID_KEYSTORE_PASSWORD }}
+          HOMEDROID_KEY_ALIAS: ${{ secrets.HOMEDROID_KEY_ALIAS }}
+          HOMEDROID_KEY_PASSWORD: ${{ secrets.HOMEDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$HOMEDROID_KEYSTORE_B64" ]; then
+            printf '%s' "$HOMEDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/homedroid-zh.jks"
+            export HOMEDROID_KEYSTORE="$RUNNER_TEMP/homedroid-zh.jks"
+            trap 'rm -f "$RUNNER_TEMP/homedroid-zh.jks"' EXIT
+          elif [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "Configure the fork signing secrets before building an installable update." >&2
+            exit 1
+          fi
+          ./gradlew assembleRelease
 
       - uses: actions/upload-artifact@v4
         with:
           name: homedroid-apks
           path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7

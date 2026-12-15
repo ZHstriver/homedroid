@@ -5,6 +5,18 @@ import org.junit.Test
 import java.util.Locale
 
 class LocaleCoreTest {
+    @Test fun simplifiedChineseLocalesAndPinnedChoice() {
+        for (input in listOf("zh", "zh-CN", "ZH_cn", "zh-Hans", "zh-Hans-SG", "简体中文")) {
+            assertEquals(LocaleCore.SIMPLIFIED_CHINESE, LocaleCore.normalize(input))
+        }
+        for (input in listOf("zh-CN", "zh-Hans", "zh-SG")) {
+            assertEquals("zh-CN", LocaleCore.followed(Locale.forLanguageTag(input)))
+        }
+        assertEquals("zh-CN", LocaleCore.tag("zh-CN"))
+        assertEquals("zh-CN", LocaleCore.effective("zh-CN", Locale.ENGLISH))
+        assertEquals("zh-TW", LocaleCore.followed(Locale.forLanguageTag("zh-Hant-HK")))
+    }
+
     @Test fun preferencesNormalize() {
         assertEquals(LocaleCore.SYSTEM, LocaleCore.normalize(null))
         assertEquals(LocaleCore.SYSTEM, LocaleCore.normalize(""))
@@ -41,7 +53,7 @@ class LocaleCoreTest {
         assertEquals(LocaleCore.ARABIC, LocaleCore.effective(LocaleCore.SYSTEM, Locale.forLanguageTag("ar-SA")))
         assertEquals(LocaleCore.TRADITIONAL_CHINESE, LocaleCore.effective(LocaleCore.SYSTEM, Locale.forLanguageTag("zh-TW")))
         assertEquals(LocaleCore.TRADITIONAL_CHINESE, LocaleCore.effective(LocaleCore.SYSTEM, Locale.forLanguageTag("zh-Hant-HK")))
-        assertEquals(LocaleCore.ENGLISH, LocaleCore.effective(LocaleCore.SYSTEM, Locale.forLanguageTag("zh-CN")))
+        assertEquals(LocaleCore.SIMPLIFIED_CHINESE, LocaleCore.effective(LocaleCore.SYSTEM, Locale.forLanguageTag("zh-CN")))
         assertEquals(LocaleCore.SPANISH, LocaleCore.effective(LocaleCore.SYSTEM, Locale.forLanguageTag("es-AR")))
         assertEquals(LocaleCore.RUSSIAN, LocaleCore.effective(LocaleCore.SYSTEM, Locale.forLanguageTag("ru-RU")))
     }
@@ -79,7 +91,7 @@ class LocaleCoreTest {
         assertTrue(LocaleCore.supported("ar-SA"))
         assertTrue(LocaleCore.supported("zh-TW"))
         assertTrue(LocaleCore.supported("zh-Hant-HK"))
-        assertFalse(LocaleCore.supported("zh-CN"))
+        assertTrue(LocaleCore.supported("zh-CN"))
         assertTrue(LocaleCore.supported("es-419"))
         assertTrue(LocaleCore.supported("ru"))
         assertTrue(LocaleCore.supported("ru-RU"))
@@ -94,7 +106,7 @@ class LocaleCoreTest {
         assertNull(LocaleCore.followed(Locale.forLanguageTag("pt-BR")))
         assertEquals("zh-TW", LocaleCore.followed(Locale.forLanguageTag("zh-Hant-HK")))
         assertEquals("zh-TW", LocaleCore.followed(Locale.forLanguageTag("zh-TW")))
-        assertEquals("en", LocaleCore.followed(Locale.forLanguageTag("zh-CN")))
+        assertEquals("zh-CN", LocaleCore.followed(Locale.forLanguageTag("zh-CN")))
         val followed = Locale.forLanguageTag(LocaleCore.followed(Locale.forLanguageTag("ar-SA"))!!)
         assertEquals("ar", followed.language)
         assertEquals("SA", followed.country)
@@ -102,12 +114,12 @@ class LocaleCoreTest {
     }
 
     @Test fun offeredKeepsAStableOrder() {
-        assertEquals(listOf(LocaleCore.SYSTEM, LocaleCore.ENGLISH, LocaleCore.PORTUGUESE_BRAZIL, LocaleCore.ARABIC, LocaleCore.TRADITIONAL_CHINESE, LocaleCore.SPANISH, LocaleCore.RUSSIAN), LocaleCore.offered)
+        assertEquals(listOf(LocaleCore.SYSTEM, LocaleCore.ENGLISH, LocaleCore.SIMPLIFIED_CHINESE, LocaleCore.PORTUGUESE_BRAZIL, LocaleCore.ARABIC, LocaleCore.TRADITIONAL_CHINESE, LocaleCore.SPANISH, LocaleCore.RUSSIAN), LocaleCore.offered)
     }
 
-    @Test fun englishIsTheDefaultAndPortugueseBrazilRemainsSelectable() {
-        assertEquals(LocaleCore.ENGLISH, LocaleCore.DEFAULT)
-        assertEquals("en", LocaleCore.tag(LocaleCore.DEFAULT))
+    @Test fun simplifiedChineseIsTheForkDefaultAndOtherLanguagesRemainSelectable() {
+        assertEquals(LocaleCore.SIMPLIFIED_CHINESE, LocaleCore.DEFAULT)
+        assertEquals("zh-CN", LocaleCore.tag(LocaleCore.DEFAULT))
         assertTrue(LocaleCore.offered.contains(LocaleCore.PORTUGUESE_BRAZIL))
         assertTrue(LocaleCore.offered.contains(LocaleCore.ARABIC))
         assertTrue(LocaleCore.offered.contains(LocaleCore.TRADITIONAL_CHINESE))

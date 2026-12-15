@@ -146,6 +146,66 @@ const shareCopy = {
     progress: '{bytes} из {total} · {rate}/с',
   },
 };
+shareCopy["zh-CN"] = {
+  "title": "直接分享",
+  "lead": "在两台设备上打开此页面，再选择接收设备。",
+  "devices": "可用设备",
+  "thisDevice": "本机：{name}",
+  "looking": "正在查找设备…",
+  "none": "请在此网络的另一台设备上打开直接分享。",
+  "busyPeer": "{name} 正忙",
+  "choosePeer": "连接到 {name}",
+  "peerLeft": "该设备正忙或已离开，请重试。",
+  "computer": "电脑 {code}",
+  "phone": "手机 {code}",
+  "tablet": "平板 {code}",
+  "browser": "浏览器 {code}",
+  "lanHttp": "文件在传输中经过加密，但此 HTTP 页面无法验证设备身份。请在可信网络中使用。",
+  "lanOnly": "请在局域网内的两台设备上打开相同的直接分享地址。",
+  "create": "创建邀请",
+  "join": "加入传输",
+  "disconnect": "断开连接",
+  "dashboard": "打开控制台",
+  "inviteLabel": "一次性邀请链接",
+  "copy": "复制链接",
+  "copied": "邀请已复制。",
+  "copyManually": "请选择并复制邀请链接。",
+  "https": "请通过可信的 HTTPS 地址打开此页面。可使用现有 HTTPS 反向代理，或通过 Tailscale 启用控制台的私有 HTTPS 地址。",
+  "unsupported": "此浏览器不支持直接文件传输，请尝试新版浏览器。",
+  "signIn": "请先在此地址登录控制台，再返回创建邀请。",
+  "inviteReady": "请私下将链接发送给另一台设备，链接将在五分钟后过期。",
+  "inviteReceived": "加入此邀请以连接另一个浏览器。",
+  "expired": "邀请已过期或已使用，请索取新链接。",
+  "busy": "当前邀请过多，请等待已有邀请过期后重试。",
+  "connecting": "正在寻找设备间的直连路径…",
+  "connected": "加密直连已建立。",
+  "connectedTo": "已连接到 {name}。",
+  "noPath": "无法建立直连。请检查两台设备是否在同一网络且能相互访问。",
+  "closed": "连接已关闭。",
+  "offline": "无法连接 Homedroid 完成配对，请尝试新邀请。",
+  "protocol": "传输已中断，请重新连接后重试。",
+  "sendTitle": "发送文件",
+  "receiveTitle": "接收传输",
+  "choose": "选择文件",
+  "send": "发送",
+  "batchName": "{count} 个文件",
+  "selectionLimit": "每次传输最多选择 {limit} 个文件。",
+  "accept": "接受",
+  "decline": "拒绝",
+  "download": "下载 {name}",
+  "awaiting": "等待另一台设备接受…",
+  "finishing": "等待另一台设备完成保存…",
+  "sent": "另一台设备已接收。",
+  "declined": "另一台设备拒绝了传输。",
+  "saved": "传输已保存。",
+  "ready": "已接收，可以下载。",
+  "clearDownloads": "清空下载",
+  "downloadFirst": "保存完成后，请清空之前的下载。",
+  "tooLarge": "要接收超过 {limit} 的内容，请在支持磁盘存储的浏览器中，通过可信 HTTPS 地址打开直接分享。",
+  "saveError": "无法打开目标文件，请选择其他位置后重试。",
+  "progress": "{bytes} / {total} · {rate}/秒"
+};
+
 
 const channelName = 'homedroid-direct-share-v1';
 const chunkBytes = 64 * 1024;
@@ -504,7 +564,7 @@ async function signalRequest(action, body = {}, {keepalive = false, signal} = {}
 }
 
 function directShare() {
-  const locale = /^pt(?:-|$)/i.test(navigator.language) ? 'pt-BR' : /^ar(?:-|$)/i.test(navigator.language) ? 'ar' : /^ru(?:-|$)/i.test(navigator.language) ? 'ru' : 'en';
+  const locale = /^zh(?:-|_|$)/i.test(navigator.language) && !/^zh[-_](?:hant|tw|hk|mo)/i.test(navigator.language) ? 'zh-CN' : /^pt(?:-|$)/i.test(navigator.language) ? 'pt-BR' : /^ar(?:-|$)/i.test(navigator.language) ? 'ar' : /^ru(?:-|$)/i.test(navigator.language) ? 'ru' : 'en';
   const copy = (key, values = {}) => shareCopy[locale][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
   const number = new Intl.NumberFormat(locale, {maximumFractionDigits: 1, numberingSystem: 'latn'});
   const byId = id => document.getElementById(id);

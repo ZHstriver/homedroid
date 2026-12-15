@@ -80,7 +80,7 @@ class MacroPadActivity : MobileActivity() {
     private fun page(): JSONObject = objects(profile().getJSONArray("pages")).firstOrNull { it.getString("id") == pageId }
         ?: profile().getJSONArray("pages").getJSONObject(0).also { pageId = it.getString("id") }
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-    private fun save(): Boolean = try { pads.save(model); render(); true } catch (e: Exception) { model = pads.read(); toast(e.message ?: "Could not save deck"); false }
+    private fun save(): Boolean = try { pads.save(model); render(); true } catch (e: Exception) { model = pads.read(); toast(e.message ?: getString(R.string.ui_could_not_save_deck_1fc9c7)); false }
     @Suppress("DEPRECATION")
     private fun immersive() {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -102,17 +102,17 @@ class MacroPadActivity : MobileActivity() {
             setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(6)); clipChildren = false; clipToPadding = false
         }
         val header = ui.row()
-        header.addView(ui.iconButton(Icon.ChevronRight, "Exit MacroPads", color = if (backdrop == null) null else strong) { finish() }.apply { rotation = 180f })
+        header.addView(ui.iconButton(Icon.ChevronRight, getString(R.string.ui_exit_macropads_80054b), color = if (backdrop == null) null else strong) { finish() }.apply { rotation = 180f })
         header.addView(ui.text(p.getString("name"), TypeStyle.TitleLarge, strong).apply {
             setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, IconDrawable(Icon.ChevronDown, if (backdrop == null) ui.p.primary else strong, ui.dp(20)), null)
             compoundDrawablePadding = ui.dp(8); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            contentDescription = "Switch profile: ${p.getString("name")}"; setOnClickListener { profiles() }
+            contentDescription = getString(R.string.ui_switch_profile_s_c49ed8, p.getString("name")); setOnClickListener { profiles() }
         }, ui.lp(0, -2, 1f, start = 4))
         val tint = if (backdrop == null) null else strong
-        header.addView(ui.iconButton(if (editing) Icon.Check else Icon.Tune, if (editing) "Finish editing" else "Edit deck", color = tint) { editing = !editing; render() })
-        header.addView(ui.iconButton(Icon.Swatch, "Deck appearance", color = tint) { appearance() })
-        header.addView(ui.iconButton(Icon.Dock, "Computers and pairing", color = tint) { computers() })
-        header.addView(ui.iconButton(Icon.Settings, "Deck settings", color = tint) { settings() })
+        header.addView(ui.iconButton(if (editing) Icon.Check else Icon.Tune, if (editing) getString(R.string.ui_finish_editing_b82f21) else getString(R.string.ui_edit_deck_5037c0), color = tint) { editing = !editing; render() })
+        header.addView(ui.iconButton(Icon.Swatch, getString(R.string.ui_deck_appearance_2616f2), color = tint) { appearance() })
+        header.addView(ui.iconButton(Icon.Dock, getString(R.string.ui_computers_and_pairing_9ac091), color = tint) { computers() })
+        header.addView(ui.iconButton(Icon.Settings, getString(R.string.ui_deck_settings_edaab8), color = tint) { settings() })
         root.addView(header, ui.lp(-1, ui.dp(54)))
         connection = ui.text("", TypeStyle.LabelSmall, if (backdrop == null) ui.p.onSurfaceVariant else onBackground).apply {
             setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(4)); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
@@ -146,7 +146,7 @@ class MacroPadActivity : MobileActivity() {
             dots.addView(ui.text(if (selected) "●  ${item.getString("name")}" else "○", TypeStyle.LabelMedium,
                 if (backdrop != null) onBackground else if (selected) ui.p.primary else ui.p.onSurfaceVariant).apply {
                 gravity = Gravity.CENTER; setPadding(ui.dp(10), 0, ui.dp(10), 0)
-                contentDescription = "Page ${item.getString("name")}"; isSelected = selected
+                contentDescription = getString(R.string.ui_page_s_482a6c, item.getString("name")); isSelected = selected
                 setOnClickListener { pageId = item.getString("id"); render() }
             }, ui.lp(-2, ui.dp(40)))
         }
@@ -158,7 +158,7 @@ class MacroPadActivity : MobileActivity() {
         setContentView(root); immersive(); updateConnections()
     }
     private fun updateConnections() {
-        connection?.text = if (editing) "EDIT MODE  ·  Tap to edit · Hold and drag to move" else {
+        connection?.text = if (editing) getString(R.string.ui_edit_mode_tap_to_edit_9a6a10) else {
             val computers = objects(desktop.list())
             if (computers.isEmpty()) "●  Pair a computer to get started" else computers.joinToString("    ") {
                 "${if (it.getBoolean("online")) "●" else "○"} ${it.getString("name")} · ${if (it.getBoolean("online")) "Online" else "Offline"}"
@@ -175,7 +175,7 @@ class MacroPadActivity : MobileActivity() {
             ?: Color.parseColor(value("color", if (ui.dark) "#263142" else "#E4E9F2"))
         val fg = if (button == null) (if (look.themedBackground) onBackground else ui.p.onSurfaceVariant)
             else look.fontColor ?: Color.parseColor(value("textColor", "#FFFFFF"))
-        val label = value("label", if (editing) "Add key" else "")
+        val label = value("label", if (editing) getString(R.string.ui_add_key_12626d) else "")
         val inside = look.position == "inside"; val align = button?.optString("align")?.takeIf { it in MacroLookCore.aligns } ?: "center"
         val gravity = when (align) { "start" -> Gravity.START or Gravity.CENTER_VERTICAL; "end" -> Gravity.END or Gravity.CENTER_VERTICAL; else -> Gravity.CENTER }
         val face = looks.typeface(look)
@@ -311,7 +311,7 @@ class MacroPadActivity : MobileActivity() {
         pendingPick = PendingPick(kind, square, then)
         try {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if (kind == "image") "image/*" else "*/*"), 71)
-        } catch (_: Exception) { pendingPick = null; toast("No file picker is available") }
+        } catch (_: Exception) { pendingPick = null; toast(getString(R.string.ui_no_file_picker_is_available_87c95c)) }
     }
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -323,14 +323,14 @@ class MacroPadActivity : MobileActivity() {
                 val bytes = if (pick.kind == "font") MacroLook.readFont(this, uri) else MacroLook.readImage(this, uri, pick.square)
                 val id = pads.assets.put(pick.kind, bytes, uri.lastPathSegment.orEmpty().substringAfterLast('/'))
                 runOnUiThread { if (!isDestroyed) pick.then(id) }
-            } catch (e: Exception) { runOnUiThread { toast(e.message ?: "Could not import that file") } }
+            } catch (e: Exception) { runOnUiThread { toast(e.message ?: getString(R.string.ui_could_not_import_that_file_3e92a3)) } }
         }.start()
     }
     private fun appearance() {
         val snapshot = model.toString(); var saved = false
         lookDraft = true
         MacroLookEditor(design, model, profile(), page(), ::pickAsset, { render() }).show(
-            onSave = { m -> try { pads.save(m); model = pads.read(); saved = true; true } catch (e: Exception) { toast(e.message ?: "Could not save the look"); false } },
+            onSave = { m -> try { pads.save(m); model = pads.read(); saved = true; true } catch (e: Exception) { toast(e.message ?: getString(R.string.ui_could_not_save_the_look_6a604b)); false } },
             onCancel = { lookDraft = false; if (!saved) model = JSONObject(snapshot); render() })
     }
     private fun edit(button: JSONObject?, row: Int, col: Int) {
@@ -343,53 +343,53 @@ class MacroPadActivity : MobileActivity() {
         }
     }
     private fun profiles() {
-        val sheet = design.sheet("Your profiles", "A different deck for every part of your day")
+        val sheet = design.sheet(getString(R.string.ui_your_profiles_1a09b9), getString(R.string.ui_a_different_deck_for_every_a7a3e6))
         objects(model.getJSONArray("profiles")).forEach { p -> sheet.body.addView(design.button(p.getString("name"), ButtonKind.Tonal, Icon.Keypad) {
             profileId = p.getString("id"); pageId = ""; render(); sheet.close()
         }, design.lp(top = 8)) }
-        sheet.body.addView(design.button("New profile", ButtonKind.Text, Icon.Plus) {
-            val profile = JSONObject().put("id", "p-${UUID.randomUUID()}").put("name", "New profile").put("rows", 3).put("cols", 4)
-                .put("pages", JSONArray().put(JSONObject().put("id", "pg-${UUID.randomUUID()}").put("name", "Main").put("buttons", JSONArray())))
+        sheet.body.addView(design.button(getString(R.string.ui_new_profile_fcf4f3), ButtonKind.Text, Icon.Plus) {
+            val profile = JSONObject().put("id", "p-${UUID.randomUUID()}").put("name", getString(R.string.ui_new_profile_fcf4f3)).put("rows", 3).put("cols", 4)
+                .put("pages", JSONArray().put(JSONObject().put("id", "pg-${UUID.randomUUID()}").put("name", getString(R.string.ui_main_eb814b)).put("buttons", JSONArray())))
             model.getJSONArray("profiles").put(profile); profileId = profile.getString("id"); pageId = ""
             if (save()) { sheet.close(); settings() }
         }); sheet.done(); sheet.show()
     }
     private fun settings() {
-        val sheet = design.sheet("Deck settings", "Long-press any key to start editing")
+        val sheet = design.sheet(getString(R.string.ui_deck_settings_edaab8), getString(R.string.ui_long_press_any_key_to_fc2910))
         val p = JSONObject(profile().toString())
         val pg = objects(p.getJSONArray("pages")).first { it.getString("id") == pageId }
         fun saveProfile(): Boolean {
             val profiles = model.getJSONArray("profiles")
             val index = objects(profiles).indexOfFirst { it.getString("id") == p.getString("id") }
-            if (index < 0) { toast("This profile was removed; reopen settings"); return false }
+            if (index < 0) { toast(getString(R.string.ui_this_profile_was_removed_reopen_3a23a3)); return false }
             profiles.put(index, JSONObject(p.toString()))
             return save()
         }
-        val name = design.field(sheet.body, "Profile name", p.getString("name"))
-        val pageName = design.field(sheet.body, "Page name", pg.getString("name"))
-        val rows = design.field(sheet.body, "Rows · 2–6", p.getInt("rows").toString(), numeric = true)
-        val cols = design.field(sheet.body, "Columns · 2–8", p.getInt("cols").toString(), numeric = true)
-        sheet.body.addView(design.button("Add page", ButtonKind.Tonal, Icon.Plus) {
-            val page = JSONObject().put("id", "pg-${UUID.randomUUID()}").put("name", "Page ${p.getJSONArray("pages").length() + 1}").put("buttons", JSONArray())
+        val name = design.field(sheet.body, getString(R.string.ui_profile_name_d36632), p.getString("name"))
+        val pageName = design.field(sheet.body, getString(R.string.ui_page_name_25f322), pg.getString("name"))
+        val rows = design.field(sheet.body, getString(R.string.ui_rows_335a9f), p.getInt("rows").toString(), numeric = true)
+        val cols = design.field(sheet.body, getString(R.string.ui_columns_ee7fcc), p.getInt("cols").toString(), numeric = true)
+        sheet.body.addView(design.button(getString(R.string.ui_add_page_ae764a), ButtonKind.Tonal, Icon.Plus) {
+            val page = JSONObject().put("id", "pg-${UUID.randomUUID()}").put("name", getString(R.string.ui_page_s_482a6c, p.getJSONArray("pages").length() + 1)).put("buttons", JSONArray())
             p.getJSONArray("pages").put(page)
             if (saveProfile()) { pageId = page.getString("id"); render(); sheet.close() }
             else p.getJSONArray("pages").remove(p.getJSONArray("pages").length() - 1)
         }, design.lp(top = 16))
-        sheet.body.addView(design.button("Remove this page", ButtonKind.DangerText, Icon.Trash) {
-            val confirm = design.sheet("Remove ${pg.getString("name")} ?", "All keys on this page will be removed. Links to it must be removed first.")
-            confirm.actions("Remove page", ButtonKind.Danger) {
+        sheet.body.addView(design.button(getString(R.string.ui_remove_this_page_1ec1e3), ButtonKind.DangerText, Icon.Trash) {
+            val confirm = design.sheet(getString(R.string.ui_remove_s_bab57d, pg.getString("name")), getString(R.string.ui_all_keys_on_this_page_d7c7f4))
+            confirm.actions(getString(R.string.ui_remove_page_5c9f97), ButtonKind.Danger) {
                 val pages = p.getJSONArray("pages"); val index = objects(pages).indexOfFirst { it.getString("id") == pg.getString("id") }
                 val remaining = JSONArray(objects(pages).filterIndexed { i, _ -> i != index })
                 p.put("pages", remaining)
                 if (saveProfile()) { sheet.close(); true } else { p.put("pages", pages); false }
             }; confirm.show()
         })
-        sheet.body.addView(design.button("Copy JSON", ButtonKind.Tonal, Icon.Copy) { design.copy("MacroPads JSON", exported().toString(2)) }, design.lp(top = 8))
-        sheet.body.addView(design.button("Share JSON", ButtonKind.Text, Icon.Share) {
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT, exported().toString(2)), "Export MacroPads"))
+        sheet.body.addView(design.button(getString(R.string.ui_copy_json_7708c6), ButtonKind.Tonal, Icon.Copy) { design.copy("MacroPads JSON", exported().toString(2)) }, design.lp(top = 8))
+        sheet.body.addView(design.button(getString(R.string.ui_share_json_0f23b0), ButtonKind.Text, Icon.Share) {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT, exported().toString(2)), getString(R.string.ui_export_macropads_07b540)))
         })
-        sheet.body.addView(design.button("Import JSON", ButtonKind.Text, Icon.Download) { sheet.close(); importDeck() })
-        sheet.actions("Save layout") {
+        sheet.body.addView(design.button(getString(R.string.ui_import_json_12dd2e), ButtonKind.Text, Icon.Download) { sheet.close(); importDeck() })
+        sheet.actions(getString(R.string.ui_save_layout_26ac39)) {
             p.put("name", name.value.trim()).put("rows", rows.value.toIntOrNull() ?: 0).put("cols", cols.value.toIntOrNull() ?: 0)
             pg.put("name", pageName.value.trim()); saveProfile()
         }; sheet.show()
@@ -397,44 +397,44 @@ class MacroPadActivity : MobileActivity() {
     /** The deck for sharing, with the look's images and fonts embedded when they are small enough. */
     private fun exported(): JSONObject {
         val (doc, complete) = pads.export()
-        if (!complete) toast("Images and fonts are over 1.5 MB and are not included; they only work on this phone")
+        if (!complete) toast(getString(R.string.ui_images_and_fonts_are_over_733793))
         return doc
     }
     private fun importDeck() {
-        val sheet = design.sheet("Import deck", "Replaces all profiles after validation, including their look. Copy your current JSON first to keep a backup.")
+        val sheet = design.sheet(getString(R.string.ui_import_deck_d1e27f), getString(R.string.ui_replaces_all_profiles_after_validation_292038))
         val clip = getSystemService(ClipboardManager::class.java).primaryClip
         val value = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-        val field = design.field(sheet.body, "Deck JSON", value.take(3_000_000), multiline = true, mono = true)
-        sheet.actions("Import") { pads.import(JSONObject(field.value)); model = pads.read(); profileId = ""; pageId = ""; toggled.clear(); render(); true }; sheet.show()
+        val field = design.field(sheet.body, getString(R.string.ui_deck_json_61d9be), value.take(3_000_000), multiline = true, mono = true)
+        sheet.actions(getString(R.string.ui_import_2cff9b)) { pads.import(JSONObject(field.value)); model = pads.read(); profileId = ""; pageId = ""; toggled.clear(); render(); true }; sheet.show()
     }
     private fun computers() {
-        val sheet = design.sheet("Your computers", "Open Homedroid Desktop on each computer to connect")
+        val sheet = design.sheet(getString(R.string.ui_your_computers_bf10c0), getString(R.string.ui_open_homedroid_desktop_on_each_199a24))
         objects(desktop.list()).forEach { c ->
             sheet.body.addView(design.text("${if (c.getBoolean("online")) "● Online" else "○ Offline"}  ·  ${c.getString("name")}  ·  ${c.getString("os")}", TypeStyle.TitleSmall), design.lp(top = 16))
-            sheet.body.addView(design.button("Unpair ${c.getString("name")}", ButtonKind.DangerText, Icon.Close) {
-                val confirm = design.sheet("Unpair computer?", "${c.getString("name")} will need a new pairing code to reconnect.")
-                confirm.actions("Unpair", ButtonKind.Danger) { desktop.remove(c.getString("id")); updateConnections(); sheet.close(); true }; confirm.show()
+            sheet.body.addView(design.button(getString(R.string.ui_unpair_s_03d554, c.getString("name")), ButtonKind.DangerText, Icon.Close) {
+                val confirm = design.sheet(getString(R.string.ui_unpair_computer_389a23), getString(R.string.ui_s_will_need_a_new_f12b2a, c.getString("name")))
+                confirm.actions(getString(R.string.ui_unpair_10be2f), ButtonKind.Danger) { desktop.remove(c.getString("id")); updateConnections(); sheet.close(); true }; confirm.show()
             })
         }
-        sheet.body.addView(design.button("Pair a computer", ButtonKind.Filled, Icon.Plus) { sheet.close(); pairing() }, design.lp(top = 16))
-        sheet.body.addView(design.button(if (DesktopWebcamService.instance == null) "Enable Desktop webcam" else "Disable Desktop webcam", ButtonKind.Tonal, Icon.Camera) {
+        sheet.body.addView(design.button(getString(R.string.ui_pair_a_computer_60f828), ButtonKind.Filled, Icon.Plus) { sheet.close(); pairing() }, design.lp(top = 16))
+        sheet.body.addView(design.button(if (DesktopWebcamService.instance == null) getString(R.string.ui_enable_desktop_webcam_cc2cc9) else getString(R.string.ui_disable_desktop_webcam_a9df87), ButtonKind.Tonal, Icon.Camera) {
             if (DesktopWebcamService.instance != null) DesktopWebcamService.stop(this)
             else if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.CAMERA), 42)
-            else { DesktopWebcamService.arm(this); toast("Webcam enabled; connect from Homedroid Desktop") }
+            else { DesktopWebcamService.arm(this); toast(getString(R.string.ui_webcam_enabled_connect_from_homedroid_1e4103)) }
             sheet.close()
         }, design.lp(top = 12))
-        sheet.body.addView(design.text("Webcam access stays enabled with a notification. Stop IPCam capture before starting a desktop stream.", TypeStyle.BodySmall, design.p.onSurfaceVariant), design.lp(top = 12))
+        sheet.body.addView(design.text(getString(R.string.ui_webcam_access_stays_enabled_with_715385), TypeStyle.BodySmall, design.p.onSurfaceVariant), design.lp(top = 12))
         sheet.done(); sheet.show()
     }
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 42) {
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) { DesktopWebcamService.arm(this); toast("Desktop webcam enabled") }
-            else toast("Camera permission is required for the webcam")
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) { DesktopWebcamService.arm(this); toast(getString(R.string.ui_desktop_webcam_enabled_f010df)) }
+            else toast(getString(R.string.ui_camera_permission_is_required_for_bb1eb6))
         }
     }
     private fun pairing() {
-        val code = desktop.issueCode(); val sheet = design.sheet("Pair a computer", "Keep Homedroid's server running on this phone")
+        val code = desktop.issueCode(); val sheet = design.sheet(getString(R.string.ui_pair_a_computer_60f828), getString(R.string.ui_keep_homedroid_s_server_running_0cc1d1))
         val label = design.text(code.getString("code"), TypeStyle.HeadlineSmall, design.p.primary).apply {
             textSize = 52f; letterSpacing = 0.15f; gravity = Gravity.CENTER; setTextIsSelectable(true)
         }
@@ -445,11 +445,11 @@ class MacroPadActivity : MobileActivity() {
         val command = "homedroid-desktop pair $address ${code.getString("code")}"
         sheet.body.addView(design.text("1. Install Homedroid Desktop from github.com/sudiptacmd/homedroid/releases.\n\n2. On your computer, run the command below or pair using its local page.\n\n3. Keep Homedroid Desktop running. Your buttons light up when actions are acknowledged.", TypeStyle.BodyMedium), design.lp(top = 20))
         sheet.body.addView(design.text(command, TypeStyle.BodyMedium).apply { setTextIsSelectable(true) }, design.lp(top = 16))
-        sheet.body.addView(design.button("Copy pairing command", ButtonKind.Tonal, Icon.Copy) { design.copy("Pairing command", command, sensitive = true) }, design.lp(top = 12))
+        sheet.body.addView(design.button(getString(R.string.ui_copy_pairing_command_c72712), ButtonKind.Tonal, Icon.Copy) { design.copy(getString(R.string.ui_pairing_command_e7cd6d), command, sensitive = true) }, design.lp(top = 12))
         val tick = object : Runnable {
             override fun run() {
                 val remaining = ((code.getLong("expires") - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
-                expiry.text = if (remaining == 0L) "Code expired · close and pair again" else "Single use · expires in ${remaining / 60}:${(remaining % 60).toString().padStart(2, '0')}"
+                expiry.text = if (remaining == 0L) getString(R.string.ui_code_expired_close_and_pair_1a5b59) else getString(R.string.ui_single_use_expires_in_s_f8c4b9, remaining / 60, (remaining % 60).toString().padStart(2, '0'))
                 if (remaining > 0) handler.postDelayed(this, 1000)
             }
         }

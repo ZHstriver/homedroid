@@ -186,8 +186,8 @@ test("navigation uses the target activity as the selected tab identity", () => {
 test("language preference only offers shipped catalogues", () => {
   const core = read(path.join(root, "app/src/main/java/dev/homedroid/LocaleCore.kt"));
   const config = read(path.join(root, "app/src/main/java/dev/homedroid/Config.kt"));
-  assert.match(core, /val offered = listOf\(SYSTEM, ENGLISH, PORTUGUESE_BRAZIL, ARABIC, TRADITIONAL_CHINESE, SPANISH, RUSSIAN\)/);
-  assert.match(core, /const val DEFAULT = ENGLISH/);
+  assert.match(core, /val offered = listOf\(SYSTEM, ENGLISH, SIMPLIFIED_CHINESE, PORTUGUESE_BRAZIL, ARABIC, TRADITIONAL_CHINESE, SPANISH, RUSSIAN\)/);
+  assert.match(core, /const val DEFAULT = SIMPLIFIED_CHINESE/);
   assert.match(config, /prefs\.getString\("language", LocaleCore\.DEFAULT\)/);
   assert.ok(fs.existsSync(PT), "values-pt-rBR/strings.xml is missing");
   assert.ok(fs.existsSync(AR), "values-ar/strings.xml is missing");
@@ -256,4 +256,15 @@ test("website locale routes expose a scalable language selector", () => {
   const portugueseFaq = read(path.join(root, "site/pt-br/faq/index.html"));
   assert.doesNotMatch(englishFaq, /Is Homedroid available in Portuguese/i);
   assert.doesNotMatch(portugueseFaq, /O Homedroid está disponível em português/i);
+});
+
+test("Simplified Chinese covers Android keys, plurals and formatting arguments", () => {
+  const en = catalog(read(EN));
+  const zh = catalog(read(path.join(root, "app/src/main/res/values-zh-rCN/strings.xml")));
+  assert.deepEqual([...zh.strings.keys()].sort(), [...en.strings.keys()].sort());
+  for (const [key, value] of zh.strings) {
+    assert.ok(value.trim());
+    assert.deepEqual(placeholders(value), placeholders(en.strings.get(key)), key);
+  }
+  assertPluralCatalog(en.plurals, zh.plurals, "zh-CN");
 });
