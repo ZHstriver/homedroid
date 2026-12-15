@@ -188,9 +188,9 @@ class AppsActivity : MobileActivity() {
         box.addView(design.text(description, TypeStyle.BodyMedium, p.onSurfaceVariant),
             design.lp(top = Space.SM))
         ModuleResources.of(this, app.id)?.let { resources ->
-            box.addView(design.text(resources.summary, TypeStyle.BodySmall, p.onSurfaceVariant).apply {
+            box.addView(design.text(moduleSummary(resources), TypeStyle.BodySmall, p.onSurfaceVariant).apply {
                 maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-                tooltipText = resources.summary
+                tooltipText = moduleSummary(resources)
             }, design.lp(top = Space.XS))
         }
         val notice = design.text("", TypeStyle.BodySmall).apply {
@@ -488,6 +488,55 @@ class AppsActivity : MobileActivity() {
         }
     }
 
+    private fun moduleSummary(info: ModuleResources): String {
+        val cpu = when (info.cpu) {
+            "low" -> getString(R.string.module_cpu_low)
+            "medium" -> getString(R.string.module_cpu_medium)
+            "high" -> getString(R.string.module_cpu_high)
+            else -> info.cpu
+        }
+        return getString(R.string.module_memory_cpu, info.ram, cpu)
+    }
+
+    private fun moduleNote(id: String, fallback: String): String = when (id) {
+        "ssh" -> getString(R.string.module_note_ssh)
+        "web" -> getString(R.string.module_note_web)
+        "tunnel" -> getString(R.string.module_note_tunnel)
+        "tailscale" -> getString(R.string.module_note_tailscale)
+        "camera" -> getString(R.string.module_note_camera)
+        "ai" -> getString(R.string.module_note_ai)
+        "wol" -> getString(R.string.module_note_wol)
+        "ir" -> getString(R.string.module_note_ir)
+        "battery" -> getString(R.string.module_note_battery)
+        "repeater" -> getString(R.string.module_note_repeater)
+        "network" -> getString(R.string.module_note_network)
+        "jellyfin" -> getString(R.string.module_note_jellyfin)
+        "audiobookshelf" -> getString(R.string.module_note_audiobookshelf)
+        "qbittorrent" -> getString(R.string.module_note_qbittorrent)
+        "aria2" -> getString(R.string.module_note_aria2)
+        "prowlarr" -> getString(R.string.module_note_prowlarr)
+        "solver" -> getString(R.string.module_note_solver)
+        "radarr" -> getString(R.string.module_note_radarr)
+        "sonarr" -> getString(R.string.module_note_sonarr)
+        "seerr" -> getString(R.string.module_note_seerr)
+        "homeassistant" -> getString(R.string.module_note_homeassistant)
+        "mosquitto" -> getString(R.string.module_note_mosquitto)
+        "immich" -> getString(R.string.module_note_immich)
+        "adguard" -> getString(R.string.module_note_adguard)
+        "stalwart" -> getString(R.string.module_note_stalwart)
+        "syncthing" -> getString(R.string.module_note_syncthing)
+        "vaultwarden" -> getString(R.string.module_note_vaultwarden)
+        "minecraft" -> getString(R.string.module_note_minecraft)
+        "filex" -> getString(R.string.module_note_filex)
+        "n8n" -> getString(R.string.module_note_n8n)
+        "romm" -> getString(R.string.module_note_romm)
+        "fireshare" -> getString(R.string.module_note_fireshare)
+        "opentubex-sync" -> getString(R.string.module_note_opentubex_sync)
+        "ytptube" -> getString(R.string.module_note_ytptube)
+        "opencode" -> getString(R.string.module_note_opencode)
+        else -> fallback
+    }
+
     private fun appDescription(app: AppDef): String =
         when (app.id) {
             "audiobookshelf" -> getString(R.string.module_audiobookshelf_description)
@@ -639,7 +688,7 @@ class AppsActivity : MobileActivity() {
             }
         }
         ModuleResources.of(this, app.id)?.let { resources ->
-            s.body.addView(design.text(resources.summary, TypeStyle.BodyMedium, p.onSurfaceVariant), design.lp(bottom = Space.XS))
+            s.body.addView(design.text(moduleSummary(resources), TypeStyle.BodyMedium, p.onSurfaceVariant), design.lp(bottom = Space.XS))
             val note = when (app.id) {
                 "audiobookshelf" -> getString(R.string.module_audiobookshelf_resources)
                 "mosquitto" -> getString(R.string.apps_mosquitto_resource_note)
@@ -651,7 +700,7 @@ class AppsActivity : MobileActivity() {
                 "opentubex-sync" -> getString(R.string.apps_opentubex_sync_resource_note)
                 "ytptube" -> getString(R.string.apps_ytptube_resource_note)
                 "opencode" -> getString(R.string.apps_opencode_resource_note)
-                else -> resources.note
+                else -> moduleNote(app.id, resources.note)
             }
             if (note.isNotBlank()) s.body.addView(design.text(note, TypeStyle.BodySmall, p.onSurfaceVariant),
                 design.lp(bottom = Space.MD))

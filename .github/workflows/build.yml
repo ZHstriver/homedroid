@@ -69,15 +69,44 @@ jobs:
           path: app/src/main/jniLibs
           key: native-out-${{ env.ABIS }}-ndk${{ env.NDK_VERSION }}-go${{ steps.go.outputs.go-version }}-${{ hashFiles('native/build.sh', 'native/prepare-go-sources.sh', 'native/versions.env', 'native/build-all.sh', 'native/build-proot.sh', 'native/build-ffmpeg.sh','native/patches/**', 'native/sshd/**', 'native/go-security-deps.txt') }}
 
-      - name: Install NDK
+      # Localization does not change native services. Reuse the exact upstream release only
+      # while the entire native source tree matches; otherwise compile from source below.
+      - name: Restore verified upstream native binaries for UI-only changes
+        id: prebuilt
         if: steps.native.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse HEAD:native)" != "326d8c70b9ebdac7a538dea4b567b7b2a6a9cbf7" ]; then
+            echo "Native sources changed; building from source."
+            exit 0
+          fi
+          archive="$RUNNER_TEMP/homedroid-1.3.0-universal.apk"
+          curl --fail --location --retry 3 --output "$archive" \
+            https://github.com/sudiptacmd/homedroid/releases/download/v1.3.0/homedroid-1.3.0-universal.apk
+          echo "fda8538f6984bf8ae5a41bb1b3c269088814e9091ded663c4398165f008ea06d  $archive" | sha256sum --check --strict
+          python3 - "$archive" <<'PY'
+          import pathlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              for entry in archive.infolist():
+                  path = pathlib.PurePosixPath(entry.filename)
+                  if len(path.parts) == 3 and path.parts[0] == 'lib' and path.parts[1] in ('arm64-v8a', 'armeabi-v7a', 'x86_64') and path.suffix == '.so':
+                      target = pathlib.Path('app/src/main/jniLibs') / path.parts[1] / path.name
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(archive.read(entry))
+          assert list(pathlib.Path('app/src/main/jniLibs/arm64-v8a').glob('*.so')), 'missing ARM64 native binaries'
+          PY
+          echo 'restored=true' >> "$GITHUB_OUTPUT"
+
+      - name: Install NDK
+        if: steps.native.outputs.cache-hit != 'true' && steps.prebuilt.outputs.restored != 'true'
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: Cache native sources
-        if: steps.native.outputs.cache-hit != 'true'
+        if: steps.native.outputs.cache-hit != 'true' && steps.prebuilt.outputs.restored != 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -86,7 +115,7 @@ jobs:
           key: native-${{ hashFiles('native/*.sh', 'native/go-security-deps.txt', 'native/sshd/go.sum') }}
 
       - name: Build native binaries
-        if: steps.native.outputs.cache-hit != 'true'
+        if: steps.native.outputs.cache-hit != 'true' && steps.prebuilt.outputs.restored != 'true'
         run: native/build-all.sh $ABIS
 
       - uses: gradle/actions/setup-gradle@v4

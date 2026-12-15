@@ -729,4 +729,43 @@
     <plurals name="apps_updates_available"><item quantity="other">%1$d 个应用有可用更新</item></plurals>
     <plurals name="apps_updates_running"><item quantity="other">正在更新 %1$d 个应用…</item></plurals>
     <plurals name="apps_updates_confirm"><item quantity="other">更新 %1$d 个应用？</item></plurals>
+    <string name="module_memory_cpu">内存 %1$s · CPU %2$s</string>
+    <string name="module_cpu_low">低</string>
+    <string name="module_cpu_medium">中</string>
+    <string name="module_cpu_high">高</string>
+    <string name="module_note_ssh">通过 SFTP 复制文件时占用略有增加。</string>
+    <string name="module_note_web">随网站访问流量增加。</string>
+    <string name="module_note_tunnel">随转发流量增加。</string>
+    <string name="module_note_tailscale">通过软件加密流量，大量传输时会持续占用一个核心。</string>
+    <string name="module_note_camera">仅在推流或录制时运行，会增加耗电和发热。</string>
+    <string name="module_note_ai">生成回答时使用所有核心，空闲时基本不占用。1.5B 模型总计约需 1.5 GB，3B 模型约需 2.5 GB。</string>
+    <string name="module_note_wol">仅在发送唤醒数据包时运行。</string>
+    <string name="module_note_ir">仅在发送红外信号时运行。</string>
+    <string name="module_note_battery">每分钟检查一次电量，需要切换插座时发送一次请求。</string>
+    <string name="module_note_repeater">随接入设备的流量增加。</string>
+    <string name="module_note_network">仅在手动启动时执行扫描和测速。</string>
+    <string name="module_note_jellyfin">直接播放资源占用较低，转换视频时通过软件解码，可能使用所有核心。</string>
+    <string name="module_note_audiobookshelf">直接播放 CPU 占用很低，扫描和音频转换时会增加。</string>
+    <string name="module_note_qbittorrent">随活动下载任务数增加；完成下载后的校验会短暂增加负载。</string>
+    <string name="module_note_aria2">随活动下载任务数增加，没有需要常驻内存的独立网页界面。</string>
+    <string name="module_note_prowlarr">每次搜索时短暂增加负载。</string>
+    <string name="module_note_solver">仅在 Prowlarr 需要通过 Cloudflare 检查时，在本机 WebView 中打开页面。</string>
+    <string name="module_note_radarr">导入下载内容或重新扫描大型媒体库时负载增加。</string>
+    <string name="module_note_sonarr">导入下载内容或重新扫描大型媒体库时负载增加。</string>
+    <string name="module_note_seerr">通常处于空闲状态，浏览时查询电影和剧集。</string>
+    <string name="module_note_homeassistant">取决于集成数量，大多数家庭场景占用较低。</string>
+    <string name="module_note_mosquitto">内存占用随连接设备和排队消息的数量增加。</string>
+    <string name="module_note_immich">上传后生成缩略图和转换视频时使用所有核心，完成后负载降低。人脸和物体识别保持关闭。</string>
+    <string name="module_note_adguard">拦截列表越大，内存占用越高。</string>
+    <string name="module_note_stalwart">垃圾邮件检查会略微增加每封邮件的处理开销。</string>
+    <string name="module_note_syncthing">随同步文件数量增加；扫描新文件及变化文件并计算哈希时会持续占用一个核心。</string>
+    <string name="module_note_vaultwarden">空闲约 32 MB；Argon2 登录验证或密码库同步时短暂增加。</string>
+    <string name="module_note_minecraft">生成世界时 CPU 占用增加。Java 堆内存默认为 1 GB，可在服务器设置中修改。</string>
+    <string name="module_note_filex">空闲约 70 MB；大量上传后，搜索索引和缩略图生成会持续占用一个核心。</string>
+    <string name="module_note_n8n">空闲约 400 MB；运行工作流和代码节点时增加。</string>
+    <string name="module_note_romm">MariaDB 和 Python 进程常驻内存；抓取新媒体库时会持续占用一个核心。</string>
+    <string name="module_note_fireshare">空闲约 200 MB；上传后生成缩略图和转码预览时会持续占用一个核心。</string>
+    <string name="module_note_opentubex_sync">空闲约 21 MB；同步时短暂使用少量 CPU。</string>
+    <string name="module_note_ytptube">下载间隔通常空闲；下载、合并及通过 ffmpeg 转换视频时会持续占用一个核心。</string>
+    <string name="module_note_opencode">请求间通常空闲；智能体构建、索引项目或执行命令时 CPU 和内存占用增加。</string>
 </resources>

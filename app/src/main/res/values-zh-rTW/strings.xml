@@ -729,4 +729,43 @@
     <plurals name="apps_updates_available"><item quantity="other">%1$d app updates available</item></plurals>
     <plurals name="apps_updates_running"><item quantity="other">Updating %1$d apps…</item></plurals>
     <plurals name="apps_updates_confirm"><item quantity="other">Update %1$d apps?</item></plurals>
+    <string name="module_memory_cpu">Memory %1$s · CPU %2$s</string>
+    <string name="module_cpu_low">low</string>
+    <string name="module_cpu_medium">medium</string>
+    <string name="module_cpu_high">high</string>
+    <string name="module_note_ssh">A little more while copying files over SFTP.</string>
+    <string name="module_note_web">Grows with traffic to your sites.</string>
+    <string name="module_note_tunnel">Grows with the traffic it carries.</string>
+    <string name="module_note_tailscale">Encrypts traffic in software, so large transfers keep a core busy.</string>
+    <string name="module_note_camera">Only while streaming or recording. Uses more battery and warms the phone.</string>
+    <string name="module_note_ai">Every core while it answers, nothing in between. A 1.5B model needs about 1.5 GB in all, a 3B model about 2.5 GB.</string>
+    <string name="module_note_wol">Runs only while sending a wake-up packet.</string>
+    <string name="module_note_ir">Runs only while sending an infrared signal.</string>
+    <string name="module_note_battery">Checks the battery once a minute and sends one request when the plug has to switch.</string>
+    <string name="module_note_repeater">Grows with the traffic of the devices on its network.</string>
+    <string name="module_note_network">Scans and speed tests run only when you start them.</string>
+    <string name="module_note_jellyfin">Light when your devices play files as they are. Converting video decodes it in software and can use every core.</string>
+    <string name="module_note_audiobookshelf">Direct playback uses little CPU. Scans and audio conversion can use more.</string>
+    <string name="module_note_qbittorrent">Grows with the number of active torrents. Checking a finished download is busy for a moment.</string>
+    <string name="module_note_aria2">Grows with the number of active torrents; no web page of its own to keep in memory.</string>
+    <string name="module_note_prowlarr">Busy for a few seconds during each search.</string>
+    <string name="module_note_solver">Opens a page in this phone\'s WebView only while Prowlarr needs a Cloudflare check passed.</string>
+    <string name="module_note_radarr">Busier while importing downloads or rescanning a large library.</string>
+    <string name="module_note_sonarr">Busier while importing downloads or rescanning a large library.</string>
+    <string name="module_note_seerr">Mostly idle; looks up movies and shows when you browse.</string>
+    <string name="module_note_homeassistant">Depends on your integrations; low for most homes.</string>
+    <string name="module_note_mosquitto">Memory use grows with connected devices and queued messages.</string>
+    <string name="module_note_immich">Thumbnails and video conversion after uploads use every core, then it settles. Face and object recognition stay off.</string>
+    <string name="module_note_adguard">Bigger blocklists use more memory.</string>
+    <string name="module_note_stalwart">Spam checks add a little for each message.</string>
+    <string name="module_note_syncthing">Grows with the number of files it keeps in sync. Scanning and hashing new or changed files keeps a core busy for a while.</string>
+    <string name="module_note_vaultwarden">About 32 MB idle; rises briefly during Argon2 logins or vault sync.</string>
+    <string name="module_note_minecraft">World generation raises CPU use. The Java heap is 1 GB by default; change it in the server settings.</string>
+    <string name="module_note_filex">About 70 MB idle. After large uploads, indexing for search and making thumbnails keep a core busy for a while.</string>
+    <string name="module_note_n8n">About 400 MB idle; rises while running workflows and code nodes.</string>
+    <string name="module_note_romm">MariaDB and the Python processes stay resident; scraping a new library keeps a core busy for a while.</string>
+    <string name="module_note_fireshare">About 200 MB idle; making thumbnails and transcoded previews after an upload keeps a core busy for a while.</string>
+    <string name="module_note_opentubex_sync">About 21 MB idle; a sync uses a little CPU for a moment.</string>
+    <string name="module_note_ytptube">Mostly idle between downloads; downloading, merging and converting with ffmpeg keep a core busy while a video is processed.</string>
+    <string name="module_note_opencode">Mostly idle between requests; while the agent builds or indexes a project or runs commands, CPU and memory use rise.</string>
 </resources>

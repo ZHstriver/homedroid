@@ -160,8 +160,8 @@ class MacroPadActivity : MobileActivity() {
     private fun updateConnections() {
         connection?.text = if (editing) getString(R.string.ui_edit_mode_tap_to_edit_9a6a10) else {
             val computers = objects(desktop.list())
-            if (computers.isEmpty()) "●  Pair a computer to get started" else computers.joinToString("    ") {
-                "${if (it.getBoolean("online")) "●" else "○"} ${it.getString("name")} · ${if (it.getBoolean("online")) "Online" else "Offline"}"
+            if (computers.isEmpty()) "●  " + getString(R.string.ui_pair_a_computer_60f828) else computers.joinToString("    ") {
+                "${if (it.getBoolean("online")) "●" else "○"} ${it.getString("name")} · ${if (it.getBoolean("online")) getString(R.string.macropad_online) else getString(R.string.macropad_offline)}"
             }
         }
     }
