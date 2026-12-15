@@ -633,7 +633,7 @@ class AppsActivity : MobileActivity() {
                     cancelBtn.isEnabled = true
                     submitBtn.setTextIfChanged(getString(R.string.apps_setup_login_submit))
                     if (res.status == 200) {
-                        val ready = res.body.optBoolean(getString(R.string.ui_ready_b24d6d), false)
+                        val ready = res.body.optBoolean("ready", false)
                         val msg = getString(
                             if (ready) R.string.apps_setup_login_ready else R.string.apps_setup_login_restarting,
                             app.name,

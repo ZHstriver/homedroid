@@ -556,7 +556,7 @@
     <string name="ui_no_apps_installed_yet_4ce724">尚未安装应用</string>
     <string name="ui_pick_one_from_the_library_785055">从应用库选择应用开始使用。安装会在后台进行。</string>
     <string name="ui_show_all_apps_28b366">显示所有应用</string>
-    <string name="ui_port_s_s_a49748">端口 %1$s · %2$s</string>
+    <string name="ui_port_s_s_a49748">端口 %1$d · %2$s</string>
     <string name="ui_change_c0bf75">更改</string>
     <string name="ui_change_where_s_keeps_its_7433b1">更改 %1$s 的%2$s保存位置</string>
     <string name="ui_install_569ca4">安装</string>
@@ -572,7 +572,7 @@
     <string name="ui_stopped_1a4f63">已停止</string>
     <string name="ui_needs_attention_c1ebc7">需要处理</string>
     <string name="ui_couldn_t_check_for_updates_38481d">无法检查更新：%1$s</string>
-    <string name="ui_s_installed_s_in_the_beebae">已安装 %1$s 个 · 应用库共 %2$s 个%3$s</string>
+    <string name="ui_s_installed_s_in_the_beebae">已安装 %1$d 个 · 应用库共 %2$d 个%3$s</string>
     <string name="ui_starting_bbe5fc">正在启动…</string>
     <string name="ui_s_didn_t_finish_5bb30c">%1$s 未完成</string>
     <string name="ui_s_is_off_it_stays_4939d3">%1$s 已关闭，但仍保留安装。</string>
@@ -702,7 +702,7 @@
     <string name="ui_copy_pairing_command_c72712">复制配对命令</string>
     <string name="ui_pairing_command_e7cd6d">配对命令</string>
     <string name="ui_code_expired_close_and_pair_1a5b59">配对码已过期，请关闭后重新配对</string>
-    <string name="ui_single_use_expires_in_s_f8c4b9">仅限一次 · 将于 %1$s:%2$s 后过期</string>
+    <string name="ui_single_use_expires_in_s_f8c4b9">仅限一次 · 将于 %1$d:%2$s 后过期</string>
 
     <string name="apps_checking_suffix"> · 正在检查更新…</string>
     <string name="apps_storage_changed">%1$s 现已使用 %2$s，现有文件未移动。</string>

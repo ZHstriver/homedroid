@@ -370,7 +370,7 @@ class MacroPadActivity : MobileActivity() {
         val rows = design.field(sheet.body, getString(R.string.ui_rows_335a9f), p.getInt("rows").toString(), numeric = true)
         val cols = design.field(sheet.body, getString(R.string.ui_columns_ee7fcc), p.getInt("cols").toString(), numeric = true)
         sheet.body.addView(design.button(getString(R.string.ui_add_page_ae764a), ButtonKind.Tonal, Icon.Plus) {
-            val page = JSONObject().put("id", "pg-${UUID.randomUUID()}").put("name", getString(R.string.ui_page_s_482a6c, p.getJSONArray("pages").length() + 1)).put("buttons", JSONArray())
+            val page = JSONObject().put("id", "pg-${UUID.randomUUID()}").put("name", getString(R.string.ui_page_s_482a6c, (p.getJSONArray("pages").length() + 1).toString())).put("buttons", JSONArray())
             p.getJSONArray("pages").put(page)
             if (saveProfile()) { pageId = page.getString("id"); render(); sheet.close() }
             else p.getJSONArray("pages").remove(p.getJSONArray("pages").length() - 1)

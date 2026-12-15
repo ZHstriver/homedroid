@@ -268,3 +268,14 @@ test("Simplified Chinese covers Android keys, plurals and formatting arguments",
   }
   assertPluralCatalog(en.plurals, zh.plurals, "zh-CN");
 });
+
+
+test("localized app setup keeps response property names independent of UI language", () => {
+  const app = read(path.join(root, "app/src/main/java/dev/homedroid/AppsActivity.kt"));
+  assert.match(app, /res\.body\.optBoolean\("ready", false\)/);
+  for (const file of ["AppsActivity.kt", "DashboardActivity.kt", "MacroPadActivity.kt"]) {
+    const source = read(path.join(root, "app/src/main/java/dev/homedroid", file));
+    assert.doesNotMatch(source, /\.(?:opt|get)(?:Boolean|String|Int|Long|JSONObject|JSONArray)\(getString\(R\.string/,
+      `${file}: JSON property names must not depend on translated UI text`);
+  }
+});

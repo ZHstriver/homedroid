@@ -42,7 +42,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests and lint
-        run: ./gradlew testDebugUnitTest lintDebug
+        run: |
+          ./gradlew testDebugUnitTest lintDebug || {
+            cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt 2>/dev/null || true
+            exit 1
+          }
+
+      - name: Upload Android verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-verification-reports
+          path: |
+            app/build/reports/lint-results-debug.*
+            app/build/test-results/testDebugUnitTest/*.xml
+          retention-days: 7
 
   apk:
     runs-on: ubuntu-latest

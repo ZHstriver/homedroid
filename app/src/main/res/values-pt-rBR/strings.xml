@@ -550,7 +550,7 @@
     <string name="ui_no_apps_installed_yet_4ce724">No apps installed yet</string>
     <string name="ui_pick_one_from_the_library_785055">Pick one from the library to get started. Installs run in the background.</string>
     <string name="ui_show_all_apps_28b366">Show all apps</string>
-    <string name="ui_port_s_s_a49748">Port %1$s · %2$s</string>
+    <string name="ui_port_s_s_a49748">Port %1$d · %2$s</string>
     <string name="ui_change_c0bf75">Change</string>
     <string name="ui_change_where_s_keeps_its_7433b1">Change where %1$s keeps its %2$s</string>
     <string name="ui_install_569ca4">Install</string>
@@ -566,7 +566,7 @@
     <string name="ui_stopped_1a4f63">Stopped</string>
     <string name="ui_needs_attention_c1ebc7">Needs attention</string>
     <string name="ui_couldn_t_check_for_updates_38481d">Couldn\'t check for updates: %1$s</string>
-    <string name="ui_s_installed_s_in_the_beebae">%1$s installed · %2$s in the library%3$s</string>
+    <string name="ui_s_installed_s_in_the_beebae">%1$d installed · %2$d in the library%3$s</string>
     <string name="ui_starting_bbe5fc">Starting…</string>
     <string name="ui_s_didn_t_finish_5bb30c">%1$s didn\'t finish</string>
     <string name="ui_s_is_off_it_stays_4939d3">%1$s is off. It stays installed.</string>
@@ -696,7 +696,7 @@
     <string name="ui_copy_pairing_command_c72712">Copy pairing command</string>
     <string name="ui_pairing_command_e7cd6d">Pairing command</string>
     <string name="ui_code_expired_close_and_pair_1a5b59">Code expired · close and pair again</string>
-    <string name="ui_single_use_expires_in_s_f8c4b9">Single use · expires in %1$s:%2$s</string>
+    <string name="ui_single_use_expires_in_s_f8c4b9">Single use · expires in %1$d:%2$s</string>
 
     <string name="apps_checking_suffix"> · Checking for updates…</string>
     <string name="apps_storage_changed">%1$s now uses %2$s. Existing files were not moved.</string>
