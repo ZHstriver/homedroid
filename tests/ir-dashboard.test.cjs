@@ -39,8 +39,8 @@ test('every locale has the same keys and placeholders, and the module card copy 
     }
   }
   const m = html.slice(html.indexOf('  ir: {\n    en:'), html.indexOf('  battery: {\n    en:'));
-  for (const locale of ['en', 'pt-BR', 'ar', 'ru']) assert.ok(m.includes(locale === 'en' ? '    en: {name: ' : `    ${/-/.test(locale) ? `'${locale}'` : locale}: {name: `), locale);
-  for (const key of ['name', 'description', 'note', 'open', 'noEmitter']) assert.equal((m.match(new RegExp(`${key}: `, 'g')) || []).length, 4, key);
+  for (const locale of LOCALES) assert.ok(m.includes(locale === 'en' ? '    en: {name: ' : `    ${/-/.test(locale) ? `'${locale}'` : locale}: {name: `), locale);
+  for (const key of ['name', 'description', 'note', 'open', 'noEmitter']) assert.equal((m.match(new RegExp(`${key}: `, 'g')) || []).length, LOCALES.length, key);
 });
 
 test('the pattern and the request body are parsed strictly', () => {
