@@ -1,0 +1,443 @@
+diff --git a/server/src/middleware/file-upload.interceptor.ts b/server/src/middleware/file-upload.interceptor.ts
+index cd95590..96a57a8 100644
+--- a/server/src/middleware/file-upload.interceptor.ts
++++ b/server/src/middleware/file-upload.interceptor.ts
+@@ -5,7 +5,6 @@ import { transformException } from '@nestjs/platform-express/multer/multer/multe
+ import { NextFunction, RequestHandler } from 'express';
+ import multer from 'multer';
+ import { createHash, randomUUID } from 'node:crypto';
+-import { join } from 'node:path';
+ import { pipeline } from 'node:stream';
+ import { Observable } from 'rxjs';
+ import { UploadFieldName } from 'src/dtos/asset-media.dto';
+@@ -16,6 +15,7 @@ import { StorageRepository } from 'src/repositories/storage.repository';
+ import { AssetMediaService } from 'src/services/asset-media.service';
+ import { ImmichFile, UploadFile, UploadFiles } from 'src/types';
+ import { asUploadRequest, mapToUploadFile } from 'src/utils/asset.util';
++import { getSmbOriginal, isSmbOriginal, smbImageLimit } from 'src/utils/smb-originals';
+ 
+ export function getFile(files: UploadFiles, property: 'assetData' | 'sidecarData') {
+   const file = files[property]?.[0];
+@@ -109,22 +109,25 @@ export class FileUploadInterceptor implements NestInterceptor {
+ 
+       const uploadRequest = asUploadRequest(request, file);
+ 
+-      const path = join(
+-        this.assetService.getUploadFolder(uploadRequest),
+-        this.assetService.getUploadFilename(uploadRequest),
+-      );
+-
+-      const writeStream = this.storageRepository.createWriteStream(path);
++      const path = this.assetService.getUploadPath(uploadRequest);
+       const hash = file.fieldname === UploadFieldName.ASSET_DATA ? createHash('sha1') : null;
+ 
+       let size = 0;
++      const remote = isSmbOriginal(path);
++      const abort = new AbortController();
+ 
++      // The SMB helper is loaded asynchronously. Keep the original input paused
++      // until a downstream pipeline is connected.
++      file.stream.pause();
+       file.stream.on('data', (chunk) => {
+         hash?.update(chunk);
+         size += chunk.length;
++        if (remote && size > smbImageLimit) {
++          abort.abort(new BadRequestException('This experimental SMB image exceeds 16 MiB'));
++        }
+       });
+ 
+-      pipeline(file.stream, writeStream, (error) => {
++      const done = (error?: Error | null) => {
+         if (error) {
+           hash?.destroy();
+           return callback(error);
+@@ -137,7 +140,18 @@ export class FileUploadInterceptor implements NestInterceptor {
+           size,
+           checksum: hash?.digest(),
+         });
+-      });
++      };
++
++      if (remote) {
++        const onAbort = () => abort.abort();
++        request.once('aborted', onAbort);
++        void getSmbOriginal(path)
++          .then(({ storage, name }) => storage.uploadMultipart(name, file.stream, { signal: abort.signal }))
++          .then(() => done(), done)
++          .finally(() => request.off('aborted', onAbort));
++      } else {
++        pipeline(file.stream, this.storageRepository.createWriteStream(path), done);
++      }
+     } catch (error: Error | any) {
+       callback(error);
+     }
+diff --git a/server/src/repositories/storage.repository.ts b/server/src/repositories/storage.repository.ts
+index 7ee74d9..1c767ed 100644
+--- a/server/src/repositories/storage.repository.ts
++++ b/server/src/repositories/storage.repository.ts
+@@ -19,6 +19,7 @@ import { createGunzip, createGzip } from 'node:zlib';
+ import { CrawlOptionsDto, WalkOptionsDto } from 'src/dtos/library.dto';
+ import { LoggingRepository } from 'src/repositories/logging.repository';
+ import { mimeTypes } from 'src/utils/mime-types';
++import { getSmbOriginal, isSmbOriginal } from 'src/utils/smb-originals';
+ 
+ export interface WatchEvents {
+   onReady(): void;
+@@ -161,6 +162,11 @@ export class StorageRepository {
+   }
+ 
+   async unlink(file: string) {
++    if (isSmbOriginal(file)) {
++      const { storage, name } = await getSmbOriginal(file);
++      await storage.delete(name);
++      return;
++    }
+     try {
+       await fs.unlink(file);
+     } catch (error) {
+diff --git a/server/src/services/asset-media.service.spec.ts b/server/src/services/asset-media.service.spec.ts
+index 14527de..25574e8 100644
+--- a/server/src/services/asset-media.service.spec.ts
++++ b/server/src/services/asset-media.service.spec.ts
+@@ -4,6 +4,7 @@ import {
+   NotFoundException,
+   UnauthorizedException,
+ } from '@nestjs/common';
++import { readFile } from 'node:fs/promises';
+ import { AssetFile } from 'src/database';
+ import { AssetMediaStatus, AssetRejectReason, AssetUploadAction } from 'src/dtos/asset-media-response.dto';
+ import { AssetMediaCreateDto, AssetMediaSize, UploadFieldName } from 'src/dtos/asset-media.dto';
+@@ -15,6 +16,7 @@ import { AssetMediaService } from 'src/services/asset-media.service';
+ import { UploadBody } from 'src/types';
+ import { ASSET_CHECKSUM_CONSTRAINT } from 'src/utils/database';
+ import { ImmichFileResponse } from 'src/utils/file';
++import * as smbOriginals from 'src/utils/smb-originals';
+ import { AssetFileFactory } from 'test/factories/asset-file.factory';
+ import { AssetFactory } from 'test/factories/asset.factory';
+ import { AuthFactory } from 'test/factories/auth.factory';
+@@ -295,6 +297,44 @@ describe(AssetMediaService.name, () => {
+     });
+   });
+ 
++  describe('experimental SMB originals', () => {
++    const uuid = '12345678-1234-4321-8765-123456789abc';
++    afterEach(() => {
++      vi.unstubAllEnvs();
++      vi.restoreAllMocks();
++    });
++
++    it('uses a remote path for a supported original and rejects unsupported media without creating local folders', () => {
++      vi.stubEnv('IMMICH_EXPERIMENTAL_SMB_ORIGINALS', '1');
++      const request = uploadFile.filename(UploadFieldName.ASSET_DATA, 'image.png');
++      request.file.uuid = uuid;
++      expect(sut.getUploadPath(request)).toBe(`smb://immich-originals/${uuid}.png`);
++      request.file.originalName = 'video.mp4';
++      expect(() => sut.getUploadPath(request)).toThrow(BadRequestException);
++      expect(mocks.storage.mkdirSync).not.toHaveBeenCalled();
++    });
++
++    it('refuses to read a remote asset when the backend is disabled', async () => {
++      vi.stubEnv('IMMICH_EXPERIMENTAL_SMB_ORIGINALS', '');
++      await expect(smbOriginals.getSmbOriginal(smbOriginals.smbOriginalPath(`${uuid}.png`))).rejects.toThrow(
++        'SMB originals must be configured',
++      );
++    });
++
++    it.skipIf(!process.env.IMMICH_SMB_TEST_IMAGE)('renders a WebP preview from the approved input', async () => {
++      const image = await readFile(process.env.IMMICH_SMB_TEST_IMAGE!);
++      const originalPath = smbOriginals.smbOriginalPath(`${uuid}.png`);
++      const asset = AssetFactory.create();
++      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set([asset.id]));
++      mocks.asset.getForThumbnail.mockResolvedValue({ ...asset, originalPath, path: null });
++      const read = vi.spyOn(smbOriginals, 'readSmbImage').mockResolvedValue(image);
++      const result = await sut.viewThumbnail(authStub.user1, asset.id, { size: AssetMediaSize.THUMBNAIL });
++      expect(read).toHaveBeenCalledWith(originalPath);
++      expect(result).toBeInstanceOf(ImmichFileResponse);
++      expect((result as ImmichFileResponse).body?.subarray(8, 12).toString('ascii')).toBe('WEBP');
++    });
++  });
++
+   describe('uploadAsset', () => {
+     it('should throw an error if the quota is exceeded', async () => {
+       const file = {
+diff --git a/server/src/services/asset-media.service.ts b/server/src/services/asset-media.service.ts
+index 1bb9d1e..57f7722 100644
+--- a/server/src/services/asset-media.service.ts
++++ b/server/src/services/asset-media.service.ts
+@@ -1,5 +1,7 @@
+ import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
++import { join } from 'node:path';
+ import sanitize from 'sanitize-filename';
++import sharp from 'sharp';
+ import { StorageCore } from 'src/cores/storage.core';
+ import { Asset, AuthSharedLink } from 'src/database';
+ import {
+@@ -36,6 +38,7 @@ import { isAssetChecksumConstraint } from 'src/utils/database';
+ import { getFilenameExtension, getFileNameWithoutExtension, ImmichFileResponse } from 'src/utils/file';
+ import { mimeTypes } from 'src/utils/mime-types';
+ import { fromChecksum } from 'src/utils/request';
++import { isSmbOriginal, readSmbImage, smbOriginalPath, smbOriginalsEnabled } from 'src/utils/smb-originals';
+ 
+ export interface AssetMediaRedirectResponse {
+   targetSize: AssetMediaSize | 'original';
+@@ -114,10 +117,19 @@ export class AssetMediaService extends BaseService {
+     return folder;
+   }
+ 
++  getUploadPath(request: UploadRequest): string {
++    const filename = this.getUploadFilename(request);
++    if (!smbOriginalsEnabled() || request.fieldName === UploadFieldName.PROFILE_DATA) {
++      return join(this.getUploadFolder(request), filename);
++    }
++    if (request.fieldName !== UploadFieldName.ASSET_DATA || !/\.(?:png|jpe?g|webp)$/i.test(filename)) {
++      throw new BadRequestException('The experimental SMB backend accepts PNG, JPEG, and WebP originals only');
++    }
++    return smbOriginalPath(filename);
++  }
++
+   async onUploadError(request: AuthRequest, file: Express.Multer.File) {
+-    const uploadFilename = this.getUploadFilename(asUploadRequest(request, file));
+-    const uploadFolder = this.getUploadFolder(asUploadRequest(request, file));
+-    const uploadPath = `${uploadFolder}/${uploadFilename}`;
++    const uploadPath = this.getUploadPath(asUploadRequest(request, file));
+ 
+     await this.jobRepository.queue({ name: JobName.FileDelete, data: { files: [uploadPath] } });
+   }
+@@ -138,6 +150,26 @@ export class AssetMediaService extends BaseService {
+       });
+ 
+       this.requireQuota(auth, file.size);
++      const remote = isSmbOriginal(file.originalPath);
++      let dimensions: { width: number; height: number } | undefined;
++      if (remote) {
++        if (auth.sharedLink) {
++          throw new BadRequestException('The experimental SMB backend does not support public links');
++        }
++        if (sidecarFile || dto.livePhotoVideoId) {
++          throw new BadRequestException('The experimental SMB backend does not accept Live Photos or sidecars');
++        }
++        const image = await sharp(await readSmbImage(file.originalPath), { limitInputPixels: 40_000_000 }).metadata();
++        if (
++          !image.width ||
++          !image.height ||
++          !['png', 'jpeg', 'webp'].includes(image.format) ||
++          (image.pages ?? 1) > 1
++        ) {
++          throw new BadRequestException('The experimental SMB backend accepts static PNG, JPEG, and WebP images');
++        }
++        dimensions = image.autoOrient;
++      }
+ 
+       if (dto.livePhotoVideoId) {
+         await onBeforeLink(
+@@ -178,13 +210,24 @@ export class AssetMediaService extends BaseService {
+         });
+         await this.storageRepository.utimes(sidecarFile.originalPath, new Date(), new Date(dto.fileModifiedAt));
+       }
+-      await this.storageRepository.utimes(file.originalPath, new Date(), new Date(dto.fileModifiedAt));
++      if (!remote) {
++        await this.storageRepository.utimes(file.originalPath, new Date(), new Date(dto.fileModifiedAt));
++      }
+       await this.assetRepository.upsertExif({
+-        exif: { assetId: asset.id, fileSizeInByte: file.size },
++        exif: {
++          assetId: asset.id,
++          fileSizeInByte: file.size,
++          ...(dimensions && { exifImageWidth: dimensions.width, exifImageHeight: dimensions.height }),
++        },
+         lockedPropertiesBehavior: 'override',
+       });
+ 
+-      await this.jobRepository.queue({ name: JobName.AssetExtractMetadata, data: { id: asset.id, source: 'upload' } });
++      if (!remote) {
++        await this.jobRepository.queue({
++          name: JobName.AssetExtractMetadata,
++          data: { id: asset.id, source: 'upload' },
++        });
++      }
+ 
+       if (auth.sharedLink) {
+         await this.addToSharedLink(auth.sharedLink, asset.id);
+@@ -239,6 +282,9 @@ export class AssetMediaService extends BaseService {
+     );
+ 
+     const path = editedPath ?? originalPath!;
++    if (auth.sharedLink && isSmbOriginal(originalPath)) {
++      throw new NotFoundException('Asset media not found');
++    }
+ 
+     return new ImmichFileResponse({
+       path,
+@@ -270,6 +316,26 @@ export class AssetMediaService extends BaseService {
+       dto.edited ?? false,
+     );
+ 
++    if (isSmbOriginal(originalPath) && auth.sharedLink) {
++      throw new NotFoundException('Asset media not found');
++    }
++
++    if (isSmbOriginal(originalPath) && !path) {
++      const { image } = await this.getConfig({ withCache: true });
++      const target = size === AssetFileType.Thumbnail ? image.thumbnail.size : image.preview.size;
++      const body = await sharp(await readSmbImage(originalPath), { limitInputPixels: 40_000_000 })
++        .autoOrient()
++        .resize(target, target, { fit: 'inside', withoutEnlargement: true })
++        .webp()
++        .toBuffer();
++      return new ImmichFileResponse({
++        path: originalPath,
++        body,
++        contentType: 'image/webp',
++        cacheControl: CacheControl.PrivateWithCache,
++      });
++    }
++
+     if (size === AssetFileType.FullSize && mimeTypes.isWebSupportedImage(originalPath) && !dto.edited) {
+       // use original file for web supported images
+       return { targetSize: 'original' };
+diff --git a/server/src/utils/file.ts b/server/src/utils/file.ts
+index df3a0ce..81a16e8 100644
+--- a/server/src/utils/file.ts
++++ b/server/src/utils/file.ts
+@@ -7,6 +7,7 @@ import { CacheControl } from 'src/enum';
+ import { LoggingRepository } from 'src/repositories/logging.repository';
+ import { ImmichReadStream } from 'src/repositories/storage.repository';
+ import { isConnectionAborted } from 'src/utils/misc';
++import { getSmbOriginal, isSmbOriginal } from 'src/utils/smb-originals';
+ 
+ export function getFileNameWithoutExtension(path: string): string {
+   return basename(path, getFilenameExtension(path));
+@@ -29,6 +30,7 @@ export class ImmichFileResponse {
+   public readonly contentType!: string;
+   public readonly cacheControl!: CacheControl;
+   public readonly fileName?: string;
++  public readonly body?: Buffer;
+ 
+   constructor(response: ImmichFileResponse) {
+     Object.assign(this, response);
+@@ -57,7 +59,11 @@ export const sendFile = async (
+   try {
+     const file = await handler();
+ 
+-    await access(file.path, constants.R_OK);
++    const remote = !file.body && isSmbOriginal(file.path) ? await getSmbOriginal(file.path) : undefined;
++    const length = remote ? await remote.storage.size(remote.name) : undefined;
++    if (!remote && !file.body) {
++      await access(file.path, constants.R_OK);
++    }
+ 
+     const cacheControlHeader = cacheControlHeaders[file.cacheControl];
+     if (cacheControlHeader) {
+@@ -70,6 +76,26 @@ export const sendFile = async (
+       res.header('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.fileName)}`);
+     }
+ 
++    if (file.body) {
++      res.send(file.body);
++      return;
++    }
++    if (remote) {
++      res.set('Content-Length', String(length));
++      if (res.req.method === 'HEAD') {
++        res.end();
++        return;
++      }
++      const abort = new AbortController();
++      const onClose = () => abort.abort();
++      res.once('close', onClose);
++      try {
++        await remote.storage.download(remote.name, res, { signal: abort.signal });
++      } finally {
++        res.off('close', onClose);
++      }
++      return;
++    }
+     return await _sendFile(file.path, { dotfiles: 'allow' });
+   } catch (error: Error | any) {
+     // ignore client-closed connection
+diff --git a/server/src/utils/smb-originals.ts b/server/src/utils/smb-originals.ts
+new file mode 100644
+index 0000000..39f7a04
+--- /dev/null
++++ b/server/src/utils/smb-originals.ts
+@@ -0,0 +1,80 @@
++import { isAbsolute, join } from 'node:path';
++import { Readable, Writable } from 'node:stream';
++import { pathToFileURL } from 'node:url';
++
++const prefix = 'smb://immich-originals/';
++const pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9]{1,12}$/i;
++
++interface OriginalStore {
++  uploadMultipart(name: string, source: Readable, options?: { signal?: AbortSignal }): Promise<void>;
++  download(name: string, destination: Writable, options?: { signal?: AbortSignal }): Promise<void>;
++  size(name: string): Promise<number>;
++  delete(name: string): Promise<void>;
++}
++
++let store: Promise<OriginalStore> | undefined;
++
++export function smbOriginalsEnabled(): boolean {
++  return process.env.IMMICH_EXPERIMENTAL_SMB_ORIGINALS === '1';
++}
++
++export const smbImageLimit = 16 * 1024 * 1024;
++
++export function smbOriginalPath(name: string): string {
++  if (!pattern.test(name)) {
++    throw new Error('Invalid SMB original filename');
++  }
++  return prefix + name;
++}
++
++export function isSmbOriginal(path: string | null | undefined): boolean {
++  return path?.startsWith(prefix) ?? false;
++}
++
++export async function getSmbOriginal(path: string): Promise<{ storage: OriginalStore; name: string }> {
++  const name = path.slice(prefix.length);
++  if (!isSmbOriginal(path) || !pattern.test(name)) {
++    throw new Error('Invalid SMB original path');
++  }
++  if (!smbOriginalsEnabled()) {
++    throw new Error('SMB originals must be configured to access this asset');
++  }
++  store ??= openStore();
++  return { storage: await store, name };
++}
++
++export async function readSmbImage(path: string): Promise<Buffer> {
++  const { storage, name } = await getSmbOriginal(path);
++  const size = await storage.size(name);
++  if (size > smbImageLimit) {
++    throw new Error('SMB image exceeds the experimental preview size limit');
++  }
++  const chunks: Buffer[] = [];
++  let received = 0;
++  const destination = new Writable({
++    write(chunk: Buffer, _encoding, callback) {
++      received += chunk.length;
++      if (received > size) {
++        callback(new Error('SMB image changed while being read'));
++        return;
++      }
++      chunks.push(chunk);
++      callback();
++    },
++  });
++  await storage.download(name, destination, { signal: AbortSignal.timeout(30_000) });
++  if (received !== size) {
++    throw new Error('SMB image download was incomplete');
++  }
++  return Buffer.concat(chunks, size);
++}
++
++async function openStore(): Promise<OriginalStore> {
++  const directory = process.env.IMMICH_SMB_HELPER_DIRECTORY;
++  const configuration = process.env.IMMICH_SMB_CONFIG_FILE;
++  if (!directory || !configuration || !isAbsolute(directory) || !isAbsolute(configuration)) {
++    throw new Error('SMB originals require absolute helper and configuration paths');
++  }
++  const bridge = await import(pathToFileURL(join(directory, 'smb-original-store.mjs')).href);
++  return new bridge.SmbOriginalStore({ helper: join(directory, 'smb_media.py'), configuration });
++}

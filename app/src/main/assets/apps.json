@@ -424,10 +424,10 @@
       "amd64"
     ],
     "images": {
-      "server": "ghcr.io/immich-app/immich-server:v3.2.4",
+      "server": "ghcr.io/zhstriver/immich-server-smb-demo:v3.2.4-smb.1",
       "postgres": "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0"
     },
-    "install": "apk add --no-cache valkey",
+    "install": "case \"$(cat /etc/alpine-release)\" in\n  3.25.*) apk add --no-cache valkey valkey-lua ;;\n  *) apk add --no-cache valkey ;;\nesac",
     "uninstall": "true",
     "data": [],
     "run": [],
@@ -475,7 +475,7 @@
         "run": [
           "/bin/sh",
           "-ec",
-          "umask 077\nmkdir -p /var/lib/valkey\n# Loopback is not a trust boundary: the job queue needs the app's generated password (private file, not argv).\nprintf 'requirepass %s\\n' \"$VALKEY_PASSWORD\" > /var/lib/valkey/valkey.conf\nif valkey-server --check-system 2>/dev/null | grep -Eq '^\\[madvise-free-fork-bug\\]\\.\\.\\.(WARNING:|skipped)$'; then\n  exec valkey-server /var/lib/valkey/valkey.conf --bind 127.0.0.1 --port 6379 --dir /var/lib/valkey --save '' --appendonly no --shutdown-on-sigterm save --ignore-warnings ARM64-COW-BUG\nfi\nexec valkey-server /var/lib/valkey/valkey.conf --bind 127.0.0.1 --port 6379 --dir /var/lib/valkey --save '60 1'"
+          "umask 077\nmkdir -p /var/lib/valkey\n# Loopback is not a trust boundary: the job queue needs the app's generated password (private file, not argv).\nprintf 'requirepass %s\\n' \"$VALKEY_PASSWORD\" > /var/lib/valkey/valkey.conf\n# Alpine 3.25 packages Lua as a separate loadable module. Existing test installations may already use a wrapper.\nif [ -r /etc/valkey/modules/lua.conf ] && ! grep -Fq -- \"--loadmodule /usr/lib/valkey/modules/lua.so\" /usr/bin/valkey-server; then\n  cat /etc/valkey/modules/lua.conf >> /var/lib/valkey/valkey.conf\nfi\nif valkey-server --check-system 2>/dev/null | grep -Eq '^\\[madvise-free-fork-bug\\]\\.\\.\\.(WARNING:|skipped)$'; then\n  exec valkey-server /var/lib/valkey/valkey.conf --bind 127.0.0.1 --port 6379 --dir /var/lib/valkey --save '' --appendonly no --shutdown-on-sigterm save --ignore-warnings ARM64-COW-BUG\nfi\nexec valkey-server /var/lib/valkey/valkey.conf --bind 127.0.0.1 --port 6379 --dir /var/lib/valkey --save '60 1'"
         ]
       },
       {
@@ -489,16 +489,25 @@
           "REDIS_HOSTNAME": "127.0.0.1",
           "REDIS_PASSWORD": "{{secret}}",
           "IMMICH_MACHINE_LEARNING_ENABLED": "false",
-          "IMMICH_PORT": "2283"
+          "IMMICH_PORT": "2283",
+          "IMMICH_EXPERIMENTAL_SMB_ORIGINALS": "1",
+          "IMMICH_SMB_HELPER_DIRECTORY": "/opt/immich-smb",
+          "IMMICH_SMB_CONFIG_FILE": "/run/homedroid-immich-smb/config.json"
         },
         "binds": [
           [
             "@storage",
             "/data"
+          ],
+          [
+            "@data/smb",
+            "/run/homedroid-immich-smb"
           ]
         ],
         "run": [
-          "/usr/src/app/server/bin/start.sh"
+          "/bin/sh",
+          "-ec",
+          "test -f /opt/immich-smb/smb-original-store.mjs || { echo \"Immich SMB demo image is missing; update the Immich module first.\" >&2; exit 1; }\ntest -s \"$IMMICH_SMB_CONFIG_FILE\" || { echo \"Immich SMB demo configuration is missing.\" >&2; exit 1; }\nexec /usr/src/app/server/bin/start.sh"
         ]
       }
     ],

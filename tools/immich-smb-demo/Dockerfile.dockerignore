@@ -1,0 +1,15 @@
+**
+!dist/
+!dist/middleware/
+!dist/middleware/file-upload.interceptor.js
+!dist/repositories/
+!dist/repositories/storage.repository.js
+!dist/services/
+!dist/services/asset-media.service.js
+!dist/utils/
+!dist/utils/file.js
+!dist/utils/smb-originals.js
+!smb-prototype/
+!smb-prototype/requirements.txt
+!smb-prototype/smb-original-store.mjs
+!smb-prototype/smb_media.py

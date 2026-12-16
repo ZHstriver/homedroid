@@ -1,0 +1,69 @@
+name: Immich SMB demo image
+
+on:
+  push:
+    branches: [demo/immich-smb]
+    paths:
+      - .github/workflows/immich-smb-demo.yml
+      - tools/immich-smb-demo/**
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: immich-smb-demo-image
+  cancel-in-progress: false
+
+env:
+  IMAGE_REF: ghcr.io/zhstriver/immich-server-smb-demo:v3.2.4-smb.1
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: immich-app/immich
+          ref: db355f79d910bbfc6378117ed10868493c97b922
+          path: immich-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Patch and compile Immich
+        working-directory: immich-source
+        run: |
+          set -euo pipefail
+          git apply --check ../tools/immich-smb-demo/immich-v3.2.4.patch
+          git apply ../tools/immich-smb-demo/immich-v3.2.4.patch
+          corepack pnpm --filter immich... install --frozen-lockfile --ignore-scripts
+          corepack pnpm --filter @immich/sdk build
+          corepack pnpm --filter @immich/plugin-sdk build
+          corepack pnpm --filter immich exec tsc --noEmit
+          corepack pnpm --filter immich run build
+          mkdir -p server/smb-prototype
+          cp ../tools/immich-smb-demo/{requirements.txt,smb_media.py,smb-original-store.mjs} server/smb-prototype/
+      - name: Build ARM64 image
+        run: |
+          set -euo pipefail
+          docker build --platform linux/arm64 --tag "$IMAGE_REF" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --file tools/immich-smb-demo/Dockerfile immich-source/server
+          test "$(docker image inspect "$IMAGE_REF" --format '{{.Architecture}}')" = arm64
+          docker run --rm --entrypoint python3 "$IMAGE_REF" -c 'from smb.SMBConnection import SMBConnection'
+          docker run --rm --entrypoint node "$IMAGE_REF" --check /opt/immich-smb/smb-original-store.mjs
+      - name: Publish the pinned image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE_REF" >/dev/null 2>&1; then
+            echo "A published tag already exists. Use a new pinned tag for any new image."
+          else
+            docker push "$IMAGE_REF"
+          fi
+          docker logout ghcr.io
