@@ -67,3 +67,22 @@ jobs:
             docker push "$IMAGE_REF"
           fi
           docker logout ghcr.io
+      - name: Prepare USB installation artifact
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/immich-smb-arm64"
+          mkdir -p "$output"
+          container="$(docker create "$IMAGE_REF")"
+          trap 'docker rm "$container" >/dev/null' EXIT
+          docker export "$container" | gzip -1 > "$output/rootfs.tar.gz"
+          docker image inspect "$IMAGE_REF" --format '{{json .Config}}' > "$output/image-config.json"
+          docker image inspect "$IMAGE_REF" --format '{{.Id}}' |
+            jq -Rn --arg ref "$IMAGE_REF" '{ref:$ref, digest:input}' > "$output/image-meta.json"
+          (cd "$output" && sha256sum rootfs.tar.gz image-config.json image-meta.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: immich-smb-arm64-rootfs
+          path: ${{ runner.temp }}/immich-smb-arm64
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
